@@ -5,9 +5,21 @@ description: Use when the owner asks about their own notes, memory, tasks, meeti
 
 # Working with the Personal OS
 
-The `personal-os` MCP server is the owner's knowledge base for one workspace
+A `personal-os` MCP server is the owner's knowledge base for one workspace
 (personal or work). It is the only writer of the vault: you never edit files,
 you call tools.
+
+## One server per workspace
+
+There may be more than one connection: `personal-os` alone, or one per
+workspace (`personal-os-personal`, `personal-os-work`). Each is a separate
+vault with its own rules.
+
+- Pick the workspace by the subject: the owner's private life, finances and
+  personal projects are personal; their job, colleagues and company matters are
+  work. When it is not clear, ask.
+- Never carry content from one workspace into the other (reading in one and
+  writing in the other) unless the owner asks for exactly that.
 
 ## Every time
 

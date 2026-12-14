@@ -43,11 +43,11 @@ connections: ## Clients approved through OAuth on WS
 disconnect: ## Removes one approved client (CLIENT=<client id>)
 	@tools/remote.sh disconnect "$(CLIENT)" $(WS)
 
-plugin: ## Packs the Claude plugin as dist/personal-os.plugin; with ORIGIN=https://<public host> it signs in by OAuth
-	@tools/pack-claude.sh "$(ORIGIN)"
+plugin: ## Packs the Claude plugin as dist/personal-os.plugin; ORIGIN="https://<host>" or "personal=https://... work=https://..." signs in by OAuth
+	@tools/pack-claude.sh $(ORIGIN)
 
-plugin-chatgpt: ## Packs the ChatGPT plugin into dist/chatgpt (needs ORIGIN=https://<public host>, OAuth on)
-	@tools/pack-chatgpt.sh "$(ORIGIN)"
+plugin-chatgpt: ## Packs the ChatGPT plugins into dist/chatgpt; ORIGIN as in plugin, one plugin per workspace
+	@tools/pack-chatgpt.sh $(ORIGIN)
 
 local: ## Rebuilds and restarts the local containers
 	git rev-parse --short HEAD > VERSION
