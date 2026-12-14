@@ -10,7 +10,9 @@ so it holds for any agent.
 
 Environment: PERSONAL_OS_TOKEN (required, unless PERSONAL_OS_AUTH=off for local
 testing), PERSONAL_OS_HOST (0.0.0.0), PERSONAL_OS_PORT (8080), SECOND_BRAIN_ROOT,
-SECOND_BRAIN_DATA_DIR, SECOND_BRAIN_MODELS_DIR, PERSONAL_OS_PUSH.
+SECOND_BRAIN_DATA_DIR, SECOND_BRAIN_MODELS_DIR, PERSONAL_OS_PUSH,
+PERSONAL_OS_PUBLIC_URL (the public origin, for example https://os.example.com;
+turns on OAuth for clients that cannot send a fixed header, see oauth.py).
 
 Naming: everything in this package is in English. The vault content (notes,
 memory, summaries) is data and stays in the language it was written in. The
@@ -44,6 +46,7 @@ import extras  # noqa: E402
 import ingestion  # noqa: E402
 import knowledge  # noqa: E402
 import meetings  # noqa: E402
+import oauth  # noqa: E402
 import policy  # noqa: E402
 import tasks  # noqa: E402
 import uploads  # noqa: E402
@@ -316,11 +319,19 @@ domain.register(server)
 # ---------------------------------------------------------------------------
 
 class BearerAuth:
-    """Requires 'Authorization: Bearer <token>' on everything except /healthz."""
+    """Requires 'Authorization: Bearer <token>' on everything except /healthz.
 
-    def __init__(self, app, token: str | None):
+    The token is the server's own (PERSONAL_OS_TOKEN) or, when OAuth is on, an
+    access token issued to a client the owner approved. The OAuth endpoints
+    themselves are public by nature; /oauth/* is the owner's view of the
+    approved clients and only answers to the server's own token.
+    """
+
+    def __init__(self, app, token: str | None, provider: "oauth.Provider | None" = None):
         self.app = app
         self.token = token.encode() if token else None  # None: no authentication (local testing)
+        self.provider = provider if self.token else None
+        self.oauth_app = self.provider.app() if self.provider else None
 
     async def __call__(self, scope, receive, send):
         if scope["type"] != "http":
@@ -329,10 +340,29 @@ class BearerAuth:
             return await self._reply(send, 200, b'{"ok":true}')
         if self.token is None:
             return await self._route(scope, receive, send)
-        headers = dict(scope.get("headers") or [])
-        if not hmac.compare_digest(headers.get(b"authorization", b""), b"Bearer " + self.token):
-            return await self._reply(send, 401, b'{"error":"unauthorized"}')
+        if self.provider and scope["path"] in oauth.PUBLIC_PATHS:
+            return await self.oauth_app(scope, receive, send)
+        given = dict(scope.get("headers") or []).get(b"authorization", b"")
+        owner = hmac.compare_digest(given, b"Bearer " + self.token)
+        if scope["path"].startswith("/oauth/"):
+            if not (owner and self.provider):
+                return await self._reply(send, 401 if self.provider else 404, b'{"error":"unauthorized"}')
+            return await self._connections(scope, send)
+        if not owner and not (self.provider and given.startswith(b"Bearer ")
+                              and self.provider.accepts(given[7:].decode("latin-1"))):
+            challenge = [(b"www-authenticate", self.provider.challenge)] if self.provider else []
+            return await self._reply(send, 401, b'{"error":"unauthorized"}', challenge)
         return await self._route(scope, receive, send)
+
+    async def _connections(self, scope, send):
+        """GET /oauth/clients lists the approved clients; POST /oauth/revoke?client_id= removes one."""
+        if scope["path"] == "/oauth/clients" and scope["method"] == "GET":
+            return await self._reply(send, 200, json.dumps(self.provider.connections(), ensure_ascii=False).encode())
+        if scope["path"] == "/oauth/revoke" and scope["method"] == "POST":
+            client_id = urllib.parse.parse_qs(scope.get("query_string", b"").decode("utf-8", "replace")).get("client_id", [""])[0]
+            removed = self.provider.disconnect(client_id)
+            return await self._reply(send, 200 if removed else 404, json.dumps({"removed": removed}).encode())
+        return await self._reply(send, 404, b'{"error":"not found"}')
 
     async def _route(self, scope, receive, send):
         if scope["path"] == "/upload":
@@ -362,14 +392,14 @@ class BearerAuth:
         return await self._reply(send, 200, json.dumps(meta, ensure_ascii=False).encode())
 
     @staticmethod
-    async def _reply(send, status: int, body: bytes):
+    async def _reply(send, status: int, body: bytes, headers: list | None = None):
         await send({"type": "http.response.start", "status": status,
-                    "headers": [(b"content-type", b"application/json")]})
+                    "headers": [(b"content-type", b"application/json"), *(headers or [])]})
         await send({"type": "http.response.body", "body": body})
 
 
-def create_app(token: str | None, host: str = "0.0.0.0"):
-    return BearerAuth(server.streamable_http_app(host=host), token)
+def create_app(token: str | None, host: str = "0.0.0.0", provider: "oauth.Provider | None" = None):
+    return BearerAuth(server.streamable_http_app(host=host), token, provider)
 
 
 def _refresh_index(root=None) -> None:
@@ -415,12 +445,21 @@ def main() -> int:
         print(f"{root} is not a vault (workspace/config.env is missing).", file=sys.stderr)
         return 2
     _prepare(root)
+    provider = None
+    public_url = os.environ.get("PERSONAL_OS_PUBLIC_URL", "").strip()
+    if public_url and token:
+        try:
+            provider = oauth.Provider(public_url, token, data_dir() / "oauth.json")
+        except ValueError as error:
+            print(f"{error}: the server will not start with an invalid public address.", file=sys.stderr)
+            return 2
+        print(f"personal-os oauth: on, issuer {provider.public}", file=sys.stderr)
     import uvicorn
 
     host = os.environ.get("PERSONAL_OS_HOST", "0.0.0.0")
     port = int(os.environ.get("PERSONAL_OS_PORT", "8080"))
     print(f"personal-os mcp: workspace={workspace_name()} vault={root} on {host}:{port}/mcp", file=sys.stderr)
-    uvicorn.run(create_app(token, host), host=host, port=port, log_level="warning")
+    uvicorn.run(create_app(token, host, provider), host=host, port=port, log_level="warning")
     return 0
 
 

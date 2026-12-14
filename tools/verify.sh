@@ -31,6 +31,13 @@ done
 CODE="$(curl -s -o /dev/null -w '%{http_code}' -X POST "$BASE/mcp")"
 [ "$CODE" = "401" ] || { echo "   /mcp without a token answered $CODE, expected 401: authentication is NOT on"; exit 1; }
 echo "   /mcp without a token: 401"
+if [ "$(curl -s -o /dev/null -w '%{http_code}' "$BASE/.well-known/oauth-protected-resource/mcp")" = "200" ]; then
+  ISSUER="$(curl -s "$BASE/.well-known/oauth-authorization-server" | python3 -c 'import json,sys; print(json.load(sys.stdin)["issuer"])')"
+  [ "$ISSUER" = "$BASE" ] || { echo "   oauth: the issuer is $ISSUER, expected $BASE (PERSONAL_OS_PUBLIC_URL is wrong)"; exit 1; }
+  echo "   oauth: on, issuer $ISSUER"
+else
+  echo "   oauth: off (PERSONAL_OS_PUBLIC_URL is not set on the server)"
+fi
 
 TOKEN_FILE="$(mktemp)"
 trap 'rm -f "$TOKEN_FILE"' EXIT

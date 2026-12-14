@@ -101,6 +101,38 @@ The infrastructure is part of the single `infra` stack in `terraform-awsroot` (m
 
 A new machine needs nothing prepared by hand: at start the server syncs the vault and, when there is no search index, builds it in the background, downloading the embeddings model once if the models folder is empty. With `PERSONAL_OS_AUDIT_STDOUT=1` every audit line is also printed to the container log. Authentication is always on there: `PERSONAL_OS_AUTH=off` exists for loopback testing only.
 
+## OAuth for assistants that cannot send a header
+
+A client that can send a fixed header (Claude Code, the plugin, scripts) keeps
+using `Authorization: Bearer <PERSONAL_OS_TOKEN>`. The web assistants connect
+with the standard MCP authorization flow instead, turned on by setting
+`PERSONAL_OS_PUBLIC_URL` to the public origin (`https://os.example.com`, no
+path). Without that variable nothing changes and no OAuth endpoint is served.
+
+How it works, in `server/oauth.py`:
+
+- The protocol endpoints (`/.well-known/*`, `/register`, `/authorize`,
+  `/token`) come from the MCP SDK. PKCE (S256) is mandatory.
+- There are no user accounts. Anyone can register a client, which grants
+  nothing. `/authorize` leads to the approval page (`/consent`), where the
+  owner types the server's access token; only then is a code issued. The page
+  shows the client's name and the address the browser goes back to. Five wrong
+  tokens in fifteen minutes lock the page.
+- Access tokens last one hour, refresh tokens ninety days and are rotated at
+  every use. They are stored as SHA-256 digests in `<data dir>/oauth.json`
+  (mode 600); approvals and refusals go to the audit log.
+- The owner's view answers only to the server's own token, never to a client's:
+
+```sh
+curl -H "Authorization: Bearer $TOKEN" https://os.example.com/oauth/clients
+curl -X POST -H "Authorization: Bearer $TOKEN" "https://os.example.com/oauth/revoke?client_id=<id>"
+```
+
+To connect: add a custom connector in the assistant with the address
+`https://os.example.com/mcp`, no credentials; the browser opens the approval
+page. Changing `PERSONAL_OS_TOKEN` does not disconnect approved clients; remove
+them with `/oauth/revoke` or delete `oauth.json`.
+
 ## How the engine finds the vault
 
 1. `SECOND_BRAIN_ROOT`, when set;
