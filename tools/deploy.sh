@@ -8,23 +8,36 @@
 # terraform-awsroot (TERRAFORM_DIR). Needs AWS credentials for that account and
 # a clean, pushed working tree: what runs must match a commit on the remote.
 set -euo pipefail
+trap 'echo "deploy.sh: failed at line $LINENO" >&2' ERR
 cd "$(dirname "$0")/.."
 
 TERRAFORM_DIR="${TERRAFORM_DIR:-../terraform-awsroot/infra}"
 PLATFORM="${PLATFORM:-linux/arm64}"
 
+# Do not trust PATH for terraform: an old 0.12 binary may come first and it does
+# not know -chdir. Resolve it from inside the Terraform repository, where the
+# version manager reads .tool-versions. Override with TERRAFORM=/path/to/terraform.
+TERRAFORM="${TERRAFORM:-$(cd "$TERRAFORM_DIR" && (mise which terraform 2>/dev/null || asdf which terraform 2>/dev/null || command -v terraform))}"
+
 [ -z "$(git status --porcelain)" ] || { echo "uncommitted changes: commit first"; exit 1; }
 [ -z "$(git log --oneline '@{u}'..HEAD 2>/dev/null)" ] || { echo "unpushed commits: push first"; exit 1; }
 
-output() { terraform -chdir="$TERRAFORM_DIR" output -raw "$1"; }
-ECR="${ECR:-$(output personal_os_ecr_repository_url)}"
-INSTANCE_ID="${INSTANCE_ID:-$(output personal_os_instance_id)}"
+output() {
+  "$TERRAFORM" -chdir="$TERRAFORM_DIR" output -raw "$1" \
+    || { echo "could not read '$1' from $TERRAFORM_DIR with $TERRAFORM (AWS credentials? terraform init?)" >&2; return 1; }
+}
+echo ">> reading stack outputs ($("$TERRAFORM" version | head -1))"
+ECR="${ECR:-}"
+[ -n "$ECR" ] || ECR="$(output personal_os_ecr_repository_url)"
+INSTANCE_ID="${INSTANCE_ID:-}"
+[ -n "$INSTANCE_ID" ] || INSTANCE_ID="$(output personal_os_instance_id)"
+echo ">> $ECR on $INSTANCE_ID"
 REGION="$(echo "$ECR" | cut -d. -f4)"
 TAG="$(git rev-parse --short HEAD)"
 
 echo ">> tests"
 PY=compat/.claude/scripts/.venv/bin/python
-for suite in server/test_*.py; do "$PY" "$suite" >/dev/null 2>&1 || { echo "FAILED: $suite"; exit 1; }; done
+for suite in server/test_*.py; do printf '   %s ' "$suite"; "$PY" "$suite" >/dev/null 2>&1 && echo ok || { echo FAILED; exit 1; }; done
 
 echo ">> build $TAG ($PLATFORM)"
 echo "$TAG" > VERSION
