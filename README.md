@@ -11,8 +11,8 @@ Everything in this repository is named in English: tools, parameters, functions,
 
 ## Layout
 
-- `server/app.py`: the MCP server over HTTP. `server/policy.py`: the rules every tool call goes through. `server/domain.py`: read-only domain tools. `server/ingestion.py`: original documents entering the vault. `server/meetings.py`: meetings from the recording sources. `server/capture.py`: the capture cursor. `server/knowledge.py`: the daily log, notes, inbox and run record. `server/collectors.py` and `server/bridge.py`: Slack releases and finance, over the legacy CLIs. `server/uploads.py`: files sent over HTTP. `server/confirm.py`: confirmation by two identical deliveries. `server/effects.py` and `server/tasks_cli.py`: tasks, the ledger hand-off and the owner notification. `server/versioning.py`: commits made by the engine.
-- `server/test_policy.py`, `server/test_ingestion.py`, `server/test_meetings.py`, `server/test_capture.py`, `server/test_knowledge.py`, `server/test_collectors.py`, `server/test_effects.py`, `server/test_versioning.py`: offline, on temporary vaults. `server/smoke_test.py`: authentication, tool list, per-workspace instructions, access limits and policy refusals; writes nothing. `server/write_test.py`: the write path, for throwaway clones only.
+- `server/app.py`: the MCP server over HTTP. `server/policy.py`: the rules every tool call goes through. `server/domain.py`: read-only domain tools. `server/ingestion.py`: original documents entering the vault. `server/meetings.py`: meetings from the recording sources. `server/capture.py`: the capture cursor. `server/knowledge.py`: the daily log, notes, inbox and run record. `server/collectors.py` and `server/bridge.py`: Slack releases and finance, over the legacy CLIs. `server/uploads.py`: files sent over HTTP. `server/confirm.py`: confirmation by two identical deliveries. `server/effects.py`: the ledger hand-off and the owner notification. `server/tasks.py`: the task list. `server/versioning.py`: commits made by the engine.
+- `server/test_policy.py`, `server/test_ingestion.py`, `server/test_meetings.py`, `server/test_capture.py`, `server/test_knowledge.py`, `server/test_collectors.py`, `server/test_effects.py`, `server/test_tasks.py`, `server/test_versioning.py`: offline, on temporary vaults. `server/smoke_test.py`: authentication, tool list, per-workspace instructions, access limits and policy refusals; writes nothing. `server/write_test.py`: the write path, for throwaway clones only.
 - `instructions/`: procedures served to agents and the index of which workspace sees each.
 - `compat/`: legacy code, same relative layout as before. See `compat/PROVENANCE.md`.
 - `Dockerfile`, `docker-compose.yml`: image and local run, one container per workspace.
@@ -26,12 +26,12 @@ Agents are MCP clients and they trigger the work; the engine has no scheduler. N
 | Workspace and instructions | `workspace_info`, `instructions_list`, `instruction_read` |
 | Search and reading | `index_status`, `knowledge_search`, `note_read`, `memory_context` |
 | Consolidated memory | `memory_sections`, `memory_section`, `decisions_list` |
-| Daily work | `meetings_by_day` and `meetings_awaiting_confirmation` (work only), `tasks_board`, `runs_missing` |
+| Daily work | `meetings_by_day` and `meetings_awaiting_confirmation` (work only), `runs_missing` |
 | Context and inventory | `note_links`, `ingestion_status`, `ingestion_pending` |
 | Writing | `capture_create` (a note for the inbox), `document_ingest` (an original document, unchanged), `meeting_ingest` (a meeting from Gemini or Notion, work only); all committed by the engine |
 | Releases (work only) | `release_capture_plan`, `release_channels_register`, `release_messages_ingest` |
 | Finance (personal only) | `finance_pending`, `finance_collect` |
-| Tasks | `task_draft`, `task_update_draft`, `tasks_board_refresh` |
+| Tasks | `tasks_board`, `tasks_review`, `task_propose`, `task_add`, `task_decide`, `task_update` |
 | Ledger (personal only) | `ledger_snapshot_load`, `ledger_queue`, `ledger_outbox`, `ledger_outbox_discard`, `finance_summary` |
 | Notification | `notify_preview`, `notify_owner` (the only tool with an external effect) |
 | Knowledge | `daily_log_append`, `note_create`, `note_edit`, `inbox_list`, `inbox_mark_triaged`, `run_record`, `index_refresh` |
@@ -96,11 +96,23 @@ Personal on `127.0.0.1:8811`, work on `127.0.0.1:8812`, path `/mcp`. `docker-com
 2. the vault containing the current directory (recognised by `workspace/config.env`);
 3. the code tree itself, the legacy layout.
 
+## Tasks
+
+`server/tasks.py`. The previous system mirrored every GitHub issue of a repository, and the owner stopped reading a list that long. This one lives in the vault, has no GitHub in it, and is built to stay short.
+
+- **Admission.** A task is a `commitment` (someone is waiting; needs `waiting`), a `deadline` (an external date; needs `due`) or a `decision` (only the owner can make it). It must say what done means (`outcome`) and why it matters (`why`). Anything else is refused and belongs in the inbox or a note.
+- **Agents propose, the owner decides.** `task_add` is for what the owner asked for in the conversation. What an agent infers goes through `task_propose`, stays out of the list until `task_decide`, and is dropped by itself after seven days.
+- **Hard limits.** Focus 3, active 12, waiting 10, proposals 8. A full list refuses and names what has gone longest without change, so adding means deciding about something else.
+- **Decay.** An active task with no date and no change in fourteen days is flagged stale; `tasks_review` gathers stale, overdue, proposals and long waits for a review whose goal is a shorter list.
+
+State is an append-only event log, `state/<profile>/tasks.ndjson`, replayed on every call; `memory/tarefas.md` is the board generated from it at each write. Each workspace has its own list. The procedure agents follow is `instructions/skills/task-management`, rewritten for this model.
+
+The legacy task module (`compat/.claude/scripts/tarefas.py`, GitHub issues) is no longer used by the server.
+
 ## Effects outside the vault
 
-`server/effects.py`. The engine holds no connector credential, so for tasks and the ledger it owns the format and the bookkeeping and the agent performs the write.
+`server/effects.py`. The engine holds no connector credential, so for the ledger it owns the bookkeeping and the agent performs the write.
 
-- **Tasks** are GitHub issues in the repository named by `SECOND_BRAIN_TASKS_REPO`. `task_draft` answers the exact title, body and labels of the issue to create (taxonomy, required sections and the `sb:campos` field block come from the legacy task module, through `server/tasks_cli.py`); `task_update_draft` answers the new body for a change of fields. The agent writes with its GitHub connector, lists the open issues and gives them to `tasks_board_refresh`, which regenerates `memory/tarefas.md` and commits.
 - **Ledger** (personal): the agent exports the spreadsheet as xlsx, uploads it and calls `ledger_snapshot_load`; `ledger_queue` queues the writes for a source; `ledger_outbox` answers them, in order, for the agent to execute with its spreadsheet connector; a second snapshot with `after_write=true` checks every touched cell. Snapshot and queue live in `<data dir>/planilha`. `finance_summary` regenerates the aggregate note of a source in the vault. Not proven with the real spreadsheet yet.
 - **Notification**: `notify_owner` sends a short notice to the owner's Telegram chat (the chat linked in `state/telegram.json`). It is refused unless `TELEGRAM_BOT` is in the server's environment (`../runtime/<workspace>.env`), is capped at 40 a day and is recorded in the audit log. On a network that inspects TLS, put the gateway's CA certificate at `../runtime/<workspace>/extra-ca.pem`: the server adds it to the system trust store at start (`PERSONAL_OS_EXTRA_CA`); verification is never turned off.
 

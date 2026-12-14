@@ -56,7 +56,10 @@ WRITE_AREAS: dict[str, tuple[str, ...]] = {
     "run_record": ("state/{profile}/runs.ndjson",),
     "release_channels_register": ("state/trabalho/releases-canais.json",),
     "release_messages_ingest": ("_raw/releases/", "_normalized/releases/", "memory/trabalho/releases/", "state/trabalho/releases-canais.json"),
-    "tasks_board_refresh": ("memory/tarefas.md",),
+    "task_propose": ("state/{profile}/tasks.ndjson", "memory/tarefas.md"),
+    "task_add": ("state/{profile}/tasks.ndjson", "memory/tarefas.md"),
+    "task_decide": ("state/{profile}/tasks.ndjson", "memory/tarefas.md"),
+    "task_update": ("state/{profile}/tasks.ndjson", "memory/tarefas.md"),
     "finance_summary": ("memory/pessoal/financas/", "_raw/manifest.ndjson"),
     "finance_collect": ("_raw/financas/", "_raw/manifest.ndjson", "_normalized/financas/", "memory/pessoal/financas/"),
 }

@@ -1,12 +1,8 @@
 """Effects outside the vault: who does what.
 
-The engine holds no connector credential. For tasks and the ledger it owns the
-format and the bookkeeping, and the agent performs the external write with its
-own connector:
+The engine holds no connector credential. For the ledger it owns the bookkeeping
+and the agent performs the external write with its own connector:
 
-- tasks live as GitHub issues. task_draft and task_update_draft answer the exact
-  title, body and labels to write; tasks_board_refresh rebuilds the mirror
-  (memory/tarefas.md) from the issues the agent lists afterwards.
 - the ledger is a spreadsheet. The legacy collectors queue the writes; the agent
   loads a snapshot (an xlsx export sent to /upload), asks for the queue, executes
   it with its spreadsheet connector, and loads a new snapshot so the engine
@@ -36,26 +32,13 @@ import uploads
 import versioning
 from sb_paths import data_dir, setting, vault_root
 
-HERE = Path(__file__).resolve().parent
 SCRIPTS = ingestion.SCRIPTS
-BOARD = "memory/tarefas.md"
 LEDGER_SOURCES = {"mercadona": ("mercadona.py", "ledger"), "nubank": ("nubank.py", "ledger"),
                   "nubank-card": ("nubank.py", "cartao", "ledger"), "wise": ("wise.py", "ledger")}
 SUMMARY_SOURCES = ("mercadona", "nubank")
 OPERATIONS = {"update_values": "write values to a range", "append_values": "append rows after the last one",
               "batch_clear_values": "clear ranges", "update_spreadsheet": "add sheets"}
 MAX_NOTIFICATION = 3500
-
-
-def _tasks(request: dict) -> dict:
-    proc = subprocess.run([sys.executable, str(HERE / "tasks_cli.py")], input=json.dumps(request, ensure_ascii=False),
-                          cwd=vault_root(), capture_output=True, text=True, timeout=120)
-    if proc.returncode != 0 or not proc.stdout.strip():
-        raise RuntimeError(f"the task module failed: {(proc.stderr or proc.stdout).strip()[-300:]}")
-    answer = json.loads(proc.stdout.strip().splitlines()[-1])
-    if "error" in answer:
-        raise policy.PolicyError(answer["error"])
-    return answer["ok"]
 
 
 def _legacy(*command: str, timeout: int = 600) -> tuple[int, str]:
@@ -70,46 +53,6 @@ def _personal() -> None:
         raise policy.PolicyError("the ledger belongs to the personal workspace; this server serves the work one.")
     if not setting("LEDGER_ID"):
         raise policy.PolicyError("this workspace has no ledger configured.")
-
-
-# ---------------------------------------------------------------------------
-# Tasks
-# ---------------------------------------------------------------------------
-
-def task_draft(**fields) -> dict:
-    if not setting("TASKS_REPO"):
-        raise policy.PolicyError("this workspace has no task repository configured.")
-    draft = _tasks({"op": "draft", **fields})
-    return {**draft, "next": f"create this issue in {draft['repository']} with your GitHub connector, exactly as given "
-                             "(the comment at the end of the body holds the task fields), then call tasks_board_refresh."}
-
-
-def task_update_draft(body: str, changes: dict) -> dict:
-    if not isinstance(changes, dict) or not changes:
-        raise policy.PolicyError("give 'changes': the fields to set, among status, priority, effort, due, document, origin. An empty value clears the field.")
-    answer = _tasks({"op": "update", "body": body or "", "changes": changes})
-    return {**answer, "next": "write this body to the issue with your GitHub connector"
-                              + (" and close the issue" if answer["close_issue"] else "") + ", then call tasks_board_refresh."}
-
-
-def tasks_board_refresh(issues: list[dict], client: str = "unknown") -> dict:
-    if not isinstance(issues, list) or len(issues) > 2000:
-        raise policy.PolicyError("give every open issue of the task repository (2000 at most): number, title, body, state, labels, html_url, created_at.")
-    for position, issue in enumerate(issues, 1):
-        if not isinstance(issue, dict) or not str(issue.get("number") or "").isdigit() or not str(issue.get("title") or "").strip():
-            raise policy.PolicyError(f"item {position}: each issue needs at least 'number' and 'title'.")
-    answer = _tasks({"op": "board", "issues": issues})
-    policy.refuse_secrets(answer["text"], "board")
-    target = policy.check_write("tasks_board_refresh", BOARD)
-    target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(answer["text"], encoding="utf-8")
-    root = vault_root()
-    result = {"path": BOARD, "open": answer["open"], "issues_given": len(issues)}
-    if versioning.is_versionable(root):
-        short = versioning.commit_from_agent(root, [BOARD], "chore(tasks): regenerate the task board", tool="tasks_board_refresh",
-                                             client=client, workspace=policy.workspace_name())
-        result.update(commit=short, push=versioning.push(root) if short else "nothing to push")
-    return result
 
 
 # ---------------------------------------------------------------------------
@@ -225,44 +168,6 @@ def register(server) -> None:
             return json.dumps(call(**kwargs), ensure_ascii=False, indent=1)
         except (RuntimeError, OSError, ValueError, subprocess.SubprocessError) as error:
             return f"failed: {error}"
-
-    @policy.tool(server, effect="read", description=(
-        "Prepares a new task: answers the exact title, body and labels of the GitHub issue to create. The engine does "
-        "not write to GitHub; you create the issue with your own connector, exactly as answered, then call "
-        "tasks_board_refresh. Read the 'task-management' procedure first. Values are in Portuguese, as the task system uses them."))
-    def task_draft_tool(title: str, area: str, kind: str = "tarefa", status: str = "Inbox", priority: str = "", effort: str = "",
-                        due: str = "", origin: str = "", context: str = "", expected: str = "", suggestion: str = "",
-                        links: list[str] | None = None, body: str = "", markers: list[str] | None = None,
-                        format: str = "", document: str = "") -> str:
-        """
-        Args:
-            title: one line.
-            area: creditas, pessoal, conteudo, cerebro, financas, saude or familia.
-            kind: tarefa, ideia, decisao, leitura, bug or recorrente.
-            status: Inbox, Próximas, Em andamento or Aguardando.
-            priority: P0 to P3. effort: XS, S, M, L or XL. due: YYYY-MM-DD.
-            origin: where it came from (for example jira:KEY, reuniao:<slug>, briefing). With an origin, context and expected are required.
-            context: what happened, who asked, when. expected: the concrete action and what done means. suggestion: where to start.
-            links: links back to the source. body: free text. markers: rapido, bloqueado, espelho.
-            format: post or artigo, for content pieces. document: URL of the document a content piece is written in.
-        """
-        return answer(task_draft, title=title, area=area, kind=kind, status=status, priority=priority, effort=effort, due=due,
-                      origin=origin, context=context, expected=expected, suggestion=suggestion, links=links, body=body,
-                      markers=markers, format=format, document=document)
-
-    @policy.tool(server, effect="read", description=(
-        "Prepares a change to an existing task: give the current issue body and the fields to set (status, priority, "
-        "effort, due, document, origin; an empty value clears one). Answers the new body, and whether the issue must be "
-        "closed. You write it with your GitHub connector, then call tasks_board_refresh."))
-    def task_update_draft_tool(body: str, changes: dict) -> str:
-        return answer(task_update_draft, body=body, changes=changes)
-
-    @policy.tool(server, effect="write", description=(
-        "Rebuilds the task board mirror from the task repository. List EVERY open issue with your GitHub connector and "
-        "give them here: number, title, body, state, labels, html_url, created_at. Call it after creating or changing "
-        "tasks; tasks_board reads this mirror."))
-    def tasks_board_refresh_tool(issues: list[dict], ctx: Context | None = None) -> str:
-        return answer(tasks_board_refresh, issues=issues, client=policy.client_name(ctx))
 
     @policy.tool(server, effect="write", description=(
         "Ledger (personal only): loads an xlsx export of the ledger spreadsheet, sent to POST /upload. Before queueing "

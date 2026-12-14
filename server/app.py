@@ -44,6 +44,7 @@ import ingestion  # noqa: E402
 import knowledge  # noqa: E402
 import meetings  # noqa: E402
 import policy  # noqa: E402
+import tasks  # noqa: E402
 import uploads  # noqa: E402
 import versioning  # noqa: E402
 
@@ -304,6 +305,7 @@ capture.register(server)
 knowledge.register(server)
 collectors.register(server)
 effects.register(server)
+tasks.register(server)
 domain.register(server)
 
 

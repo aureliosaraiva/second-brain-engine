@@ -27,15 +27,6 @@ MAX_CHARS = 200_000
 DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 NOTE_NAME = re.compile(r"^[\w .\-/À-ÿ]{1,120}$")
 
-# English section name -> heading used in the generated task board (vault data).
-BOARD_SECTIONS = {
-    "attention": "Atenção",
-    "in_progress": "Em andamento",
-    "next": "Próximas",
-    "waiting": "Aguardando",
-    "inbox": "Inbox",
-}
-
 # Keys and enumerated values of the legacy JSON, translated on the way out.
 KEYS = {
     "dia": "date", "cobertura": "coverage", "reunioes": "meetings", "cobre_o_dia": "covers_the_day",
@@ -224,33 +215,6 @@ def register(server) -> None:
         cap = max(1, min(int(limit), 200))
         header = f"{len(matches)} decision(s)" + (f" mentioning '{term}'" if wanted else "") + (f"; showing {cap}" if len(matches) > cap else "")
         return (header + "\n\n" + "\n\n".join(matches[:cap]))[:MAX_CHARS]
-
-    @policy.tool(
-        server, effect="read",
-        description=(
-            "The task board, by section: attention (overdue, due within 48h and "
-            "top priority), in_progress, next, waiting, inbox. NOTE: this is a "
-            "mirror generated from the task system; the first line of the answer "
-            "says when it was generated, and it may be stale."
-        )
-    )
-    def tasks_board(section: str = "attention") -> str:
-        key = (section or "").strip().lower()
-        if key not in BOARD_SECTIONS:
-            return "invalid section. Use: " + ", ".join(BOARD_SECTIONS)
-        path = vault_root() / "memory" / "tarefas.md"
-        if not path.is_file():
-            return "this workspace has no task board mirror."
-        text = path.read_text(encoding="utf-8", errors="replace")
-        generated = re.search(r"^atualizado:\s*(\S+)", text, re.M)
-        summary = re.search(r"^_\d+ aberta\(s\).*$", text, re.M)
-        for name, body in _sections(path):
-            if BOARD_SECTIONS[key].lower() in name.lower():
-                top = f"mirror generated on {generated.group(1) if generated else 'unknown date'}"
-                if summary:
-                    top += " · " + summary.group(0).strip("_")
-                return f"{top}\n\n## {name}\n\n{body}"[:MAX_CHARS]
-        return f"the mirror has no '{key}' section."
 
     @policy.tool(
         server, effect="read",

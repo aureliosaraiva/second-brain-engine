@@ -33,7 +33,7 @@ EXPECTED_TOOLS = (
     "meeting_capture_begin", "meeting_capture_candidates", "meeting_capture_finish",
     "daily_log_append", "note_create", "note_edit", "inbox_list", "inbox_mark_triaged", "run_record", "index_refresh",
     "release_capture_plan", "release_channels_register", "release_messages_ingest", "finance_pending", "finance_collect",
-    "task_draft", "task_update_draft", "tasks_board_refresh", "ledger_snapshot_load", "ledger_queue", "ledger_outbox",
+    "tasks_review", "task_propose", "task_add", "task_decide", "task_update", "ledger_snapshot_load", "ledger_queue", "ledger_outbox",
     "ledger_outbox_discard", "finance_summary", "notify_preview", "notify_owner",
 )
 
@@ -117,9 +117,15 @@ async def session() -> None:
                 sections = json.loads(await call("memory_sections"))
                 check("memory_sections lists sections", len(sections) >= 3)
                 check("memory_section returns a section", (await call("memory_section", title=sections[0]["section"][:12])).startswith("## "))
-                board = await call("tasks_board", section="attention")
-                check("tasks_board says when the mirror was generated", board.startswith("mirror generated on "), board[:80])
+                board = json.loads(await call("tasks_board"))
+                check("tasks_board shows how full each list is", board["counts"]["focus"].endswith("/3") and board["counts"]["active"].endswith("/12"), str(board["counts"]))
                 check("tasks_board refuses an invalid section", "invalid section" in await call("tasks_board", section="../x"))
+                check("tasks_review answers", '"stale"' in await call("tasks_review"))
+                idea = dict(title="Smoke test task", outcome="must not be stored at all", why="must not be stored at all")
+                check("task_propose refuses what is not an obligation", "is not a kind of task" in await call("task_propose", kind="idea", **idea))
+                check("task_add refuses a deadline without a date", "a deadline needs 'due'" in await call("task_add", kind="deadline", **idea))
+                check("task_add refuses a task without an outcome", "'outcome' is required" in await call("task_add", kind="decision", **{**idea, "outcome": "x"}))
+                check("task_update refuses an unknown task", "unknown task" in await call("task_update", task_id="t999999", status="done"))
                 missing = json.loads(await call("runs_missing", days=2))
                 check("runs_missing returns translated JSON", "missing" in missing and missing.get("profile") in ("personal", "work"), str(missing)[:120])
                 inventory = await call("ingestion_status")
@@ -168,10 +174,6 @@ async def session() -> None:
                     check("finance_pending refuses an unknown source", "unknown source" in await call("finance_pending", source="itau", messages=[{"id": "abc123"}]))
                     check("release_capture_plan does not exist in personal", "work workspace" in await call("release_capture_plan"))
 
-                draft = await call("task_draft", title="Smoke test", area="cerebro", kind="ideia")
-                check("task_draft answers an issue to create, with the field block", '"labels"' in draft and "sb:campos" in draft, draft[:160])
-                check("task_draft refuses an unknown area", "is not an area" in await call("task_draft", title="Smoke test", area="smoke"))
-                check("tasks_board_refresh refuses issues without a number", "each issue needs" in await call("tasks_board_refresh", issues=[{"title": "x"}]))
                 check("notify_preview formats without sending", "<b>" in await call("notify_preview", text="## Smoke\n- test"))
                 check("notify_owner refuses an empty message or is not configured", (await call("notify_owner", text=" ")).startswith("refused"))
                 if work:
