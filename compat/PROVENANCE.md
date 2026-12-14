@@ -4,8 +4,13 @@ This tree is a verbatim copy of the tracked code of the legacy `second-brain` re
 
 - Source commit: `02b3b070414f716248dd9d4e90ada152c118bd75` (branch `main`, 2026-12-14)
 - Paths copied: `.claude/scripts`, `.claude/hooks`, `.claude/deploy`, `.claude/settings.json`, `Makefile`, `.gitattributes`, `.gitignore` (87 files)
-- Not copied yet: prompts, skills, agents, commands, `CLAUDE.md` (pending content triage)
+- Second import, same source commit: `.claude/prompts`, `.claude/agents`, `.claude/commands` (15 files, unmodified)
+- Not copied: skills and `CLAUDE.md`. They mix procedure with personal and company context and are handled with the knowledge repositories.
 - Layout is kept identical on purpose: scripts resolve the vault root from their own location (`parents[2]`), so `compat/` plays the role of the vault root until roots are parameterised.
+
+## Changes since import
+
+See `git log -- compat/`. Root resolution was split into code root and vault root (`sb_paths.py`, `SB_CODE`), and two tests were fixed. With that, all 13 suites pass in this repository, with or without `SECOND_BRAIN_ROOT`.
 
 ## Known state at import
 
