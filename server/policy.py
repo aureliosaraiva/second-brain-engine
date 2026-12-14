@@ -1,0 +1,236 @@
+"""Server policy: the rules every tool call goes through.
+
+These rules used to be Claude Code hooks living in the vault (profile boundary,
+protected files, secret blocking, the guard on external actions). A hook only
+binds the one client that runs it. Here they are enforced by the server, so they
+hold for any agent.
+
+What the policy does:
+
+- every tool declares its effect: "read", "write" (the vault) or "external"
+  (anything that reaches a third party). A tool is published only through
+  `tool()`, so none exists without a declared effect;
+- no "external" tool can be registered: there is no rule for external effects
+  yet, and the server fails closed until one is written;
+- a "write" tool is refused when the vault is read-only or when the audit log
+  cannot be written: nothing is written without a record;
+- a write may only land in the area its tool owns, never in the other
+  workspace's memory, the identity document, the workspace configuration or Git
+  internals, and never through a link that leaves the vault;
+- text about to be stored is scanned for credentials: what enters the vault goes
+  to Git and to the search index;
+- every call is recorded in <data dir>/audit.ndjson with argument sizes, never
+  argument content.
+"""
+from __future__ import annotations
+
+import functools
+import inspect
+import json
+import os
+import re
+import threading
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+
+from sb_paths import data_dir, profile, vault_root
+
+EFFECTS = ("read", "write", "external")
+WORKSPACE_NAMES = {"pessoal": "personal", "trabalho": "work"}
+PROFILES = tuple(WORKSPACE_NAMES)
+
+# tool name -> effect, filled as tools are registered.
+REGISTRY: dict[str, str] = {}
+
+# The only places each writing tool may touch, as vault-relative prefixes.
+WRITE_AREAS: dict[str, tuple[str, ...]] = {
+    "capture_create": ("00-Inbox/cowork/",),
+    "document_ingest": ("_raw/",),
+}
+
+# Never written by a tool, whatever its area says. The identity document changes
+# only by the owner's hand; the configuration decides which workspace this is.
+PROTECTED_FILES = ("memory/SOUL.md",)
+PROTECTED_PREFIXES = (".git/", "workspace/")
+
+# High-precision credential shapes. A match is reported by label, never echoed.
+SECRET_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
+    ("private key block", re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----")),
+    ("AWS access key id", re.compile(r"\b(?:AKIA|ASIA)[0-9A-Z]{16}\b")),
+    ("GitHub token", re.compile(r"\b(?:gh[pousr]_[A-Za-z0-9]{36,}|github_pat_[A-Za-z0-9_]{40,})")),
+    ("Slack token", re.compile(r"\bxox[abeprs]-[A-Za-z0-9-]{20,}")),
+    ("Anthropic API key", re.compile(r"\bsk-ant-[A-Za-z0-9_-]{20,}")),
+    ("OpenAI API key", re.compile(r"\bsk-(?:proj-)?[A-Za-z0-9_-]{40,}")),
+    ("Google API key", re.compile(r"\bAIza[0-9A-Za-z_-]{35}\b")),
+    ("Telegram bot token", re.compile(r"\b\d{8,10}:[A-Za-z0-9_-]{35}\b")),
+)
+
+_AUDIT_LOCK = threading.Lock()
+
+
+class PolicyError(Exception):
+    """A rule refused the operation. The message is safe to show to the agent."""
+
+
+def workspace_name() -> str:
+    return WORKSPACE_NAMES.get(profile(), profile())
+
+
+# ---------------------------------------------------------------------------
+# Rules
+# ---------------------------------------------------------------------------
+
+def find_secret(text: str) -> str | None:
+    """Label of the first credential shape found in the text, or None."""
+    for label, pattern in SECRET_PATTERNS:
+        if pattern.search(text):
+            return label
+    return None
+
+
+def refuse_secrets(text: str, what: str = "content") -> None:
+    label = find_secret(text or "")
+    if label:
+        raise PolicyError(
+            f"the {what} looks like it contains a credential ({label}). What is stored in the "
+            "workspace goes to Git and to the search index; remove the secret and try again."
+        )
+
+
+def check_write(tool: str, rel: str) -> Path:
+    """Absolute path for a vault-relative write by this tool, or PolicyError."""
+    areas = WRITE_AREAS.get(tool)
+    if not areas:
+        raise PolicyError(f"the tool '{tool}' owns no writable area in the workspace.")
+    root = vault_root().resolve()
+    clean = Path(rel).as_posix()
+    if Path(rel).is_absolute() or ".." in Path(rel).parts:
+        raise PolicyError("the path must be relative to the workspace and stay inside it.")
+    target = (root / clean).resolve()
+    if root != target and root not in target.parents:
+        raise PolicyError("the path leaves the workspace (through a link).")
+    resolved = target.relative_to(root).as_posix()
+    # Both spellings are checked: the one asked for and the one a link resolves to.
+    for candidate in {clean, resolved}:
+        if not candidate.startswith(areas):
+            raise PolicyError(f"'{tool}' may only write under {', '.join(areas)}.")
+        if candidate in PROTECTED_FILES or candidate.startswith(PROTECTED_PREFIXES):
+            raise PolicyError(f"'{candidate}' is protected: it only changes by the owner's hand.")
+        for other in PROFILES:
+            if other != profile() and candidate.startswith(f"memory/{other}/"):
+                raise PolicyError(
+                    f"'{candidate}' belongs to the {WORKSPACE_NAMES[other]} workspace; "
+                    f"this server serves the {workspace_name()} one."
+                )
+    return target
+
+
+# ---------------------------------------------------------------------------
+# Audit
+# ---------------------------------------------------------------------------
+
+def audit_path() -> Path:
+    return data_dir() / "audit.ndjson"
+
+
+def audit(record: dict) -> None:
+    """Append one line to the audit log. Raises OSError when it cannot."""
+    line = json.dumps(
+        {"at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "workspace": workspace_name(), **record},
+        ensure_ascii=False, sort_keys=True,
+    )
+    path = audit_path()
+    with _AUDIT_LOCK:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open("a", encoding="utf-8") as handle:
+            handle.write(line + "\n")
+
+
+def client_name(ctx) -> str:
+    """Name and version the MCP client declared when it connected, or 'unknown'."""
+    try:
+        params = ctx.session.client_params
+        info = getattr(params, "client_info", None) or getattr(params, "clientInfo", None)
+        name, version = getattr(info, "name", ""), getattr(info, "version", "")
+        return " ".join(f"{name} {version}".split())[:120] or "unknown"
+    except Exception:
+        return "unknown"
+
+
+def _describe(bound: dict) -> tuple[str, dict]:
+    """(client, argument sizes) for the audit line. Content is never recorded."""
+    client, sizes = "unknown", {}
+    for name, value in bound.items():
+        if hasattr(value, "session"):
+            client = client_name(value)
+        elif isinstance(value, str):
+            sizes[name] = len(value)
+        elif isinstance(value, (bool, int, float)) or value is None:
+            sizes[name] = value
+        else:
+            sizes[name] = type(value).__name__
+    return client, sizes
+
+
+# ---------------------------------------------------------------------------
+# Registration
+# ---------------------------------------------------------------------------
+
+def tool(server, *, effect: str, description: str):
+    """Publish a tool with a declared effect, under the rules above."""
+    if effect not in EFFECTS:
+        raise ValueError(f"unknown effect '{effect}'; use one of {EFFECTS}")
+    if effect == "external":
+        raise PolicyError(
+            "no tool with an external effect can be registered: the server has no rule "
+            "for external effects yet (sending, publishing, deleting, sharing)."
+        )
+
+    def decorate(fn):
+        name = fn.__name__
+        signature = inspect.signature(fn)
+        REGISTRY[name] = effect
+
+        @functools.wraps(fn)
+        def guarded(*args, **kwargs):
+            started = time.monotonic()
+            client, sizes = _describe(signature.bind_partial(*args, **kwargs).arguments)
+            base = {"tool": name, "effect": effect, "client": client, "args": sizes}
+
+            def finish(outcome: str) -> None:
+                record = {**base, "outcome": outcome, "ms": int((time.monotonic() - started) * 1000)}
+                if effect == "write":
+                    audit(record)
+                    return
+                try:
+                    audit(record)
+                except OSError:
+                    pass  # a read is not refused because the log is unavailable
+
+            if effect == "write":
+                if not os.access(vault_root(), os.W_OK):
+                    return "refused: this server serves the workspace read-only."
+                try:
+                    audit({**base, "outcome": "started"})
+                except OSError:
+                    return "refused: the audit log cannot be written, and nothing is written without a record."
+            try:
+                result = fn(*args, **kwargs)
+            except PolicyError as refusal:
+                result = f"refused: {refusal}"
+            except BaseException:
+                try:
+                    finish("error")
+                except OSError:
+                    pass
+                raise
+            try:
+                finish("refused" if isinstance(result, str) and result.startswith("refused") else "ok")
+            except OSError:
+                return f"{result}\n(warning: the audit log could not record the end of this call.)"
+            return result
+
+        return server.tool(description=description)(guarded)
+
+    return decorate

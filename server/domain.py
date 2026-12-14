@@ -19,6 +19,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+import policy
 from sb_paths import profile, vault_root
 
 SCRIPTS = Path(__file__).resolve().parents[1] / "compat" / ".claude" / "scripts"
@@ -102,7 +103,8 @@ def _memory_files() -> list[Path]:
 
 
 def register(server) -> None:
-    @server.tool(
+    @policy.tool(
+        server, effect="read",
         description=(
             "Meetings of one day (date in the Brasília timezone), with the two "
             "recording sources already merged into one entry each: title, time in "
@@ -127,7 +129,8 @@ def register(server) -> None:
             return f"could not read the meetings of {date}: {output[-400:]}"
         return json.dumps(_translate(json.loads(output)), ensure_ascii=False, indent=1)
 
-    @server.tool(
+    @policy.tool(
+        server, effect="read",
         description=(
             "Scheduled runs that should have happened and left no record in this "
             "workspace over the last days, with the time in both timezones. An "
@@ -146,7 +149,8 @@ def register(server) -> None:
             return json.dumps(_translate(json.loads(output)), ensure_ascii=False, indent=1)
         return f"could not query the runs: {output[-400:]}"
 
-    @server.tool(
+    @policy.tool(
+        server, effect="read",
         description=(
             "Lists the sections of this workspace's consolidated memory (the "
             "shared one and the workspace one), with the size of each. Use it "
@@ -161,7 +165,8 @@ def register(server) -> None:
                 found.append({"file": path.relative_to(root).as_posix(), "section": title, "lines": body.count("\n") + 1})
         return json.dumps(found, ensure_ascii=False, indent=1)
 
-    @server.tool(
+    @policy.tool(
+        server, effect="read",
         description=(
             "Returns the text of one section of the consolidated memory, by its "
             "title or part of it. This is the curated memory: lessons, "
@@ -178,7 +183,8 @@ def register(server) -> None:
                     return f"## {name}\n\n{body}"[:MAX_CHARS]
         return f"no section matching '{title}'. See memory_sections."
 
-    @server.tool(
+    @policy.tool(
+        server, effect="read",
         description=(
             "Decisions recorded in this workspace's memory, one per item. 'term' "
             "keeps only those mentioning a word (project, person, system). These "
@@ -219,7 +225,8 @@ def register(server) -> None:
         header = f"{len(matches)} decision(s)" + (f" mentioning '{term}'" if wanted else "") + (f"; showing {cap}" if len(matches) > cap else "")
         return (header + "\n\n" + "\n\n".join(matches[:cap]))[:MAX_CHARS]
 
-    @server.tool(
+    @policy.tool(
+        server, effect="read",
         description=(
             "The task board, by section: attention (overdue, due within 48h and "
             "top priority), in_progress, next, waiting, inbox. NOTE: this is a "
@@ -245,7 +252,8 @@ def register(server) -> None:
                 return f"{top}\n\n## {name}\n\n{body}"[:MAX_CHARS]
         return f"the mirror has no '{key}' section."
 
-    @server.tool(
+    @policy.tool(
+        server, effect="read",
         description=(
             "For a note in the workspace, which notes link to it and which notes "
             "it links to. Useful to find context around a person, project or "
@@ -262,7 +270,8 @@ def register(server) -> None:
         code, output = _cli("graph.py", "backlinks", note)
         return output if output.strip() else f"nothing found for '{note}' (exit {code})."
 
-    @server.tool(
+    @policy.tool(
+        server, effect="read",
         description=(
             "Inventory of the original documents stored in this workspace: how "
             "many there are by type and source, and how many have not been "

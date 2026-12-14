@@ -55,6 +55,24 @@ def commit(root: Path, paths: list[str], message: str) -> str:
         return _git(root, "rev-parse", "--short", "HEAD").stdout.strip()
 
 
+def engine_version() -> str:
+    version_file = Path(__file__).resolve().parents[1] / "VERSION"
+    return version_file.read_text().strip() if version_file.is_file() else "unknown"
+
+
+def commit_from_agent(root: Path, paths: list[str], subject: str, *, tool: str, client: str, workspace: str) -> str:
+    """Commit paths written by a tool, with the trailers that mark an agent session."""
+    message = message_with_trailers(subject, {
+        "Agentic-Session": "yes",
+        "Agent-Client": client,
+        "Engine-Tool": tool,
+        "Engine-Version": engine_version(),
+        "Workspace": workspace,
+        "AI-Assisted": "yes",
+    })
+    return commit(root, paths, message)
+
+
 def _ssh_command() -> str | None:
     """ssh command using the workspace deploy key, or None when there is no key.
 

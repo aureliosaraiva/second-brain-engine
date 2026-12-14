@@ -4,8 +4,9 @@
     python server/smoke_test.py http://127.0.0.1:8811 ../runtime/personal.env
     python server/smoke_test.py http://127.0.0.1:8811 --no-auth     # server with PERSONAL_OS_AUTH=off
 
-Reads the token from the file and never prints it. Read-only: it does not call
-capture_create. Exits 1 if any check fails.
+Reads the token from the file and never prints it. It writes nothing to the
+vault: the writing tools are called only with input the policy must refuse.
+Exits 1 if any check fails.
 """
 from __future__ import annotations
 
@@ -27,6 +28,7 @@ EXPECTED_TOOLS = (
     "index_status", "knowledge_search", "note_read", "memory_context", "capture_create",
     "meetings_by_day", "runs_missing", "memory_sections", "memory_section",
     "decisions_list", "tasks_board", "note_links", "ingestion_status",
+    "document_ingest", "ingestion_pending",
 )
 
 
@@ -106,6 +108,23 @@ async def session() -> None:
                 inventory = await call("ingestion_status")
                 check("ingestion_status answers", len(inventory) > 20 and "could not" not in inventory, inventory[:120])
                 check("note_links refuses an invalid name", "invalid" in await call("note_links", note="../../etc/passwd"))
+                pending = json.loads(await call("ingestion_pending", limit=2))
+                check("ingestion_pending lists without content", pending["showing"] <= 2 and pending["pending"] >= pending["showing"], str(pending)[:120])
+
+                # Policy: every call below must be refused before anything is written.
+                key = "-----BEGIN OPENSSH " + "PRIVATE KEY-----"
+                secret_note = await call("capture_create", title="Smoke test", content=f"must not be stored\n{key}\n")
+                check("capture_create refuses a note carrying a credential", secret_note.startswith("refused") and "private key block" in secret_note, secret_note[:120])
+                check("capture_create refuses an oversized note", (await call("capture_create", title="Smoke test", content="x" * (257 * 1024))).startswith("refused"))
+                doc = dict(filename="smoke.txt", source="smoke test", text="must not be stored\n")
+                check("document_ingest refuses an unknown kind", "unknown kind" in await call("document_ingest", kind="invoice", **doc))
+                check("document_ingest refuses content that does not match its hash", "does not match the declared sha256" in await call("document_ingest", kind="document", sha256="0" * 64, **doc))
+                check("document_ingest refuses a path as filename", "invalid filename" in await call("document_ingest", kind="document", **{**doc, "filename": "../memory/SOUL.md"}))
+                check("document_ingest refuses a document carrying a credential", "credential" in await call("document_ingest", kind="document", **{**doc, "text": key}))
+                other_side = dict(kind="account-statement", period="2026-11") if work else dict(kind="meeting-transcript", date="2026-12-11")
+                wrong = await call("document_ingest", **other_side, **doc)
+                check("document_ingest refuses a kind of the other workspace", wrong.startswith("refused") and "workspace" in wrong, wrong[:120])
+
                 meetings = await call("meetings_by_day", date="2026-12-11")
                 decisions = await call("decisions_list", limit=3)
                 if work:

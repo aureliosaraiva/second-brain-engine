@@ -11,8 +11,8 @@ Everything in this repository is named in English: tools, parameters, functions,
 
 ## Layout
 
-- `server/app.py`: the MCP server over HTTP. `server/domain.py`: read-only domain tools. `server/versioning.py`: commits made by the engine.
-- `server/test_versioning.py`: commits, trailers and push rules, offline. `server/smoke_test.py`: authentication, tool list, per-workspace instructions and access limits. `server/write_test.py`: the write path, for throwaway clones only.
+- `server/app.py`: the MCP server over HTTP. `server/policy.py`: the rules every tool call goes through. `server/domain.py`: read-only domain tools. `server/ingestion.py`: original documents entering the vault. `server/versioning.py`: commits made by the engine.
+- `server/test_policy.py`, `server/test_ingestion.py`, `server/test_versioning.py`: offline, on temporary vaults. `server/smoke_test.py`: authentication, tool list, per-workspace instructions, access limits and policy refusals; writes nothing. `server/write_test.py`: the write path, for throwaway clones only.
 - `instructions/`: procedures served to agents and the index of which workspace sees each.
 - `compat/`: legacy code, same relative layout as before. See `compat/PROVENANCE.md`.
 - `Dockerfile`, `docker-compose.yml`: image and local run, one container per workspace.
@@ -27,8 +27,22 @@ Agents are MCP clients and they trigger the work; the engine has no scheduler. N
 | Search and reading | `index_status`, `knowledge_search`, `note_read`, `memory_context` |
 | Consolidated memory | `memory_sections`, `memory_section`, `decisions_list` |
 | Daily work | `meetings_by_day` (work only), `tasks_board`, `runs_missing` |
-| Context and inventory | `note_links`, `ingestion_status` |
-| Writing | `capture_create` (inbox, committed by the engine) |
+| Context and inventory | `note_links`, `ingestion_status`, `ingestion_pending` |
+| Writing | `capture_create` (a note for the inbox), `document_ingest` (an original document, unchanged); both committed by the engine |
+
+## Server policy
+
+The rules that used to be Claude Code hooks in the vault are enforced by the server (`server/policy.py`), so they hold for any agent:
+
+- Every tool is published through `policy.tool` with a declared effect: `read`, `write` (the vault) or `external` (anything reaching a third party). No `external` tool can be registered yet: there is no rule for sending, publishing, deleting or sharing, and the server fails closed until one is written.
+- A writing tool only touches the area it owns (`WRITE_AREAS`), never the other workspace's memory, `memory/SOUL.md`, `workspace/` or `.git/`, and never through a link that leaves the vault.
+- Notes and text documents are scanned for credentials before being stored; a match is refused and reported by label, never echoed.
+- Every call is appended to `<data dir>/audit.ndjson` (outside the vault) with tool, effect, client, outcome, duration and argument sizes, never argument content. A write leaves a `started` line first and is refused when the log cannot be written.
+- A refusal is answered as `refused: <reason>`.
+
+## Ingesting documents
+
+The agent holding the connector collects the document and hands the content to `document_ingest`; the engine never downloads anything and holds no connector credential. The engine hashes the content, checks it against the `sha256` the agent declares (a cut or retyped copy is refused), returns the first receipt for content it already has, derives the path from kind, source and period, appends to `_raw/manifest.ndjson` and commits both. Limit: 10 MiB per document. Kinds: `card-statement`, `account-statement`, `receipt`, `purchase-ticket` (personal); `meeting-transcript`, `meeting-minutes` (work); `document`, `other` (both).
 
 The engine is the single writer of a vault: each writing operation becomes one commit made by it, authored as "Personal OS Engine", with trailers saying it came from an agent session:
 
@@ -66,4 +80,4 @@ Personal on `127.0.0.1:8811`, work on `127.0.0.1:8812`, path `/mcp`. `docker-com
 
 ## Tests
 
-Fourteen suites under `compat/.claude/scripts` (`test_*.sh`, `test_*.py`, `gsuite/test_gsuite.py`, `browser/test_browser.py`), offline and without credentials, plus the two server tests above.
+Fourteen suites under `compat/.claude/scripts` (`test_*.sh`, `test_*.py`, `gsuite/test_gsuite.py`, `browser/test_browser.py`), offline and without credentials, plus the server tests above. The Python environment is created with `uv sync --frozen --no-dev --project compat/.claude/scripts`.
