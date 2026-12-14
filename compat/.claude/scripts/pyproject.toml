@@ -1,0 +1,19 @@
+[project]
+name = "second-brain-rag"
+version = "0.1.0"
+description = "Busca híbrida local sobre o cofre do segundo cérebro (Fase 3 do PRD)"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "fastembed>=0.7",
+    "sqlite-vec>=0.1.6",
+    "numpy>=1.26",
+    "google-api-python-client>=2.200.0",
+    "google-auth-oauthlib>=1.4.1",
+    "google-auth-httplib2>=0.4.2",
+    "pypdf>=6.18.1",
+    "playwright>=1.56",
+    "mcp>=1.2",
+]
+
+[tool.uv]
+package = false

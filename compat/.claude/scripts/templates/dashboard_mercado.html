@@ -1,0 +1,608 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>O Que Entra em Casa</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..800&family=Instrument+Sans:wght@400..700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+/* ===========================================================================
+   Tokens. Mesma família do relatório financeiro: cinza de pedra com viés frio.
+   Toda cor sai daqui — nenhuma fica definida só dentro de um @media, que é o
+   bug clássico de artefato ilegível no tema que o autor não testou.
+   ======================================================================== */
+:root {
+  color-scheme: light;
+  --plane:   #f2f2ef;
+  --surface: #fbfbf9;
+  --raised:  #ffffff;
+  --ink:     #16181c;
+  --ink-2:   #4e5159;
+  --muted:   #83868f;
+  --hair:    #e3e3de;
+  --axis:    #c6c6c0;
+  --wash:    rgba(22,24,28,0.045);
+  --ring:    rgba(22,24,28,0.09);
+  --acc:     #2a78d6;
+  --acc-soft: rgba(42,120,214,0.10);
+  --up:      #c2410c;
+  --down:    #15803d;
+
+  /* Categórica de 12. Matiz e luminosidade variam juntas, então a série
+     continua distinguível em escala de cinza e nos três tipos de daltonismo.
+     O rótulo aparece sempre — cor aqui é reforço, nunca o único canal. */
+  --c0:  #2a78d6; --c1:  #59a14f; --c2:  #b4451f; --c3:  #7b5ea7;
+  --c4:  #e8a33d; --c5:  #1b9e9e; --c6:  #d1487f; --c7:  #1f5673;
+  --c8:  #8c6d1f; --c9:  #7d3c52; --c10: #a0553d; --c11: #4f7942;
+  --c12: #9aa0a6;
+
+  --font-display: "Archivo", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-body: "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --plane:   #0f1014;
+    --surface: #17181d;
+    --raised:  #1e2026;
+    --ink:     #f3f3f0;
+    --ink-2:   #b2b4bb;
+    --muted:   #7e818a;
+    --hair:    #2a2c33;
+    --axis:    #3a3d45;
+    --wash:    rgba(255,255,255,0.055);
+    --ring:    rgba(255,255,255,0.10);
+    --acc:     #3987e5;
+    --acc-soft: rgba(57,135,229,0.16);
+    --up:      #f97316;
+    --down:    #4ade80;
+    --c0:  #5d9ded; --c1:  #7cc471; --c2:  #e07a4f; --c3:  #a38bd0;
+    --c4:  #f0c069; --c5:  #48c4c4; --c6:  #e8769f; --c7:  #5b93b3;
+    --c8:  #c09a3c; --c9:  #c2809a; --c10: #c98268; --c11: #7fa36f;
+    --c12: #6b7078;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --plane:   #0f1014;
+  --surface: #17181d;
+  --raised:  #1e2026;
+  --ink:     #f3f3f0;
+  --ink-2:   #b2b4bb;
+  --muted:   #7e818a;
+  --hair:    #2a2c33;
+  --axis:    #3a3d45;
+  --wash:    rgba(255,255,255,0.055);
+  --ring:    rgba(255,255,255,0.10);
+  --acc:     #3987e5;
+  --acc-soft: rgba(57,135,229,0.16);
+  --up:      #f97316;
+  --down:    #4ade80;
+  --c0:  #5d9ded; --c1:  #7cc471; --c2:  #e07a4f; --c3:  #a38bd0;
+  --c4:  #f0c069; --c5:  #48c4c4; --c6:  #e8769f; --c7:  #5b93b3;
+  --c8:  #c09a3c; --c9:  #c2809a; --c10: #c98268; --c11: #7fa36f;
+  --c12: #6b7078;
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--plane);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+.wrap { max-width: 1120px; margin: 0 auto; padding: 32px 20px 80px; }
+
+header.top { margin-bottom: 26px; }
+h1 {
+  font-family: var(--font-display);
+  font-variation-settings: "wdth" 88, "wght" 760;
+  font-size: clamp(30px, 5.2vw, 48px);
+  line-height: 1.02;
+  letter-spacing: -0.022em;
+  margin: 0 0 8px;
+}
+.dek { color: var(--ink-2); max-width: 62ch; margin: 0; }
+.stamp { font-family: var(--font-mono); font-size: 12px; color: var(--muted); margin-top: 10px; }
+
+/* --- abas ---------------------------------------------------------------- */
+.tabbar {
+  display: flex; flex-wrap: wrap; gap: 4px;
+  border-bottom: 1px solid var(--hair);
+  margin: 26px 0 24px;
+}
+.tabbar button {
+  appearance: none; background: none; border: 0;
+  border-bottom: 2px solid transparent;
+  padding: 9px 13px; margin-bottom: -1px;
+  font-family: var(--font-body); font-size: 14px; font-weight: 600;
+  color: var(--muted); cursor: pointer;
+  border-radius: 6px 6px 0 0;
+}
+.tabbar button:hover { color: var(--ink); background: var(--wash); }
+.tabbar button[aria-selected="true"] { color: var(--acc); border-bottom-color: var(--acc); }
+.tabbar button:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+.panel[hidden] { display: none; }
+
+/* --- cartões ------------------------------------------------------------- */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--hair);
+  border-radius: 12px;
+  padding: 20px 22px;
+  margin-bottom: 18px;
+}
+.card > h2 {
+  font-family: var(--font-display);
+  font-variation-settings: "wdth" 94, "wght" 680;
+  font-size: 19px; letter-spacing: -0.012em;
+  margin: 0 0 4px;
+}
+.card > .sub { color: var(--muted); font-size: 13.5px; margin: 0 0 18px; }
+
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
+.kpi {
+  background: var(--raised); border: 1px solid var(--hair);
+  border-radius: 10px; padding: 14px 16px;
+}
+.kpi .lbl { font-size: 11.5px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); }
+.kpi .val {
+  font-family: var(--font-mono); font-weight: 600;
+  font-size: 25px; letter-spacing: -0.02em; margin-top: 4px;
+}
+.kpi .note { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+/* --- barras -------------------------------------------------------------- */
+.rows { display: flex; flex-direction: column; gap: 7px; }
+.row { display: grid; grid-template-columns: minmax(120px, 190px) 1fr auto; gap: 12px; align-items: center; }
+.row .name { font-size: 13.5px; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row .track { background: var(--wash); border-radius: 4px; height: 17px; overflow: hidden; }
+.row .fill { height: 100%; border-radius: 4px; background: var(--acc); }
+.row .amt { font-family: var(--font-mono); font-size: 13px; text-align: right; min-width: 82px; }
+
+.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 0 0 14px; padding: 0; list-style: none; font-size: 12.5px; }
+.legend li { display: flex; align-items: center; gap: 6px; color: var(--ink-2); }
+.swatch { width: 11px; height: 11px; border-radius: 3px; flex: none; }
+
+/* --- tabelas ------------------------------------------------------------- */
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--hair); white-space: nowrap; }
+th {
+  font-size: 11.5px; text-transform: uppercase; letter-spacing: .06em;
+  color: var(--muted); font-weight: 600; cursor: pointer; user-select: none;
+  position: sticky; top: 0; background: var(--surface);
+}
+th:focus-visible { outline: 2px solid var(--acc); outline-offset: -2px; }
+th[aria-sort="descending"]::after { content: " ↓"; color: var(--acc); }
+th[aria-sort="ascending"]::after { content: " ↑"; color: var(--acc); }
+td.num { font-family: var(--font-mono); text-align: right; }
+tbody tr:hover { background: var(--wash); }
+.tall { max-height: 560px; overflow-y: auto; }
+
+input[type="search"], select {
+  font-family: var(--font-body); font-size: 13.5px;
+  padding: 7px 11px; border-radius: 8px;
+  border: 1px solid var(--hair); background: var(--raised); color: var(--ink);
+}
+input[type="search"]:focus-visible, select:focus-visible { outline: 2px solid var(--acc); outline-offset: 1px; }
+.controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 14px; }
+
+.pill {
+  font-family: var(--font-mono); font-size: 11.5px;
+  padding: 1px 7px; border-radius: 999px;
+  background: var(--wash); color: var(--ink-2);
+}
+.up { color: var(--up); } .down { color: var(--down); }
+
+svg { display: block; max-width: 100%; }
+.gridline { stroke: var(--hair); stroke-width: 1; }
+.axis-txt { font-family: var(--font-mono); font-size: 10px; fill: var(--muted); }
+.bar { fill: var(--acc); }
+.bar.empty { fill: var(--wash); }
+.spark { fill: none; stroke: var(--acc); stroke-width: 1.6; }
+
+.note-box {
+  border-left: 3px solid var(--axis); padding: 2px 0 2px 14px;
+  color: var(--ink-2); font-size: 14px; margin: 14px 0;
+}
+.note-box strong { color: var(--ink); }
+ul.tight { margin: 10px 0; padding-left: 20px; }
+ul.tight li { margin-bottom: 7px; color: var(--ink-2); }
+ul.tight li strong { color: var(--ink); }
+
+footer { margin-top: 40px; padding-top: 18px; border-top: 1px solid var(--hair); color: var(--muted); font-size: 12.5px; }
+
+@media (max-width: 640px) {
+  .row { grid-template-columns: minmax(92px, 130px) 1fr auto; }
+  .wrap { padding: 22px 14px 60px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="top">
+  <h1>O que entra em casa</h1>
+  <p class="dek">Os tickets da Mercadona, item a item — a única fonte do cofre que sabe <em>o que</em> foi
+  comprado, e não só quanto saiu da conta.</p>
+  <p class="stamp" id="stamp"></p>
+</header>
+
+<nav class="tabbar" role="tablist" aria-label="Seções do dashboard">
+  <button role="tab" data-tab="geral" aria-selected="true">Panorama</button>
+  <button role="tab" data-tab="cat" aria-selected="false">Categorias</button>
+  <button role="tab" data-tab="prod" aria-selected="false">Produtos</button>
+  <button role="tab" data-tab="preco" aria-selected="false">Preços</button>
+  <button role="tab" data-tab="fontes" aria-selected="false">Fontes e ressalvas</button>
+</nav>
+
+<section class="panel" id="p-geral" role="tabpanel">
+  <div class="card">
+    <h2>O tamanho da coisa</h2>
+    <p class="sub" id="periodo"></p>
+    <div class="kpis" id="kpis"></div>
+  </div>
+  <div class="card">
+    <h2>Gasto por mês</h2>
+    <p class="sub">Só o que tem ticket. Mês sem barra é mês sem ticket nenhum — não é mês sem compra.</p>
+    <div id="chart-mes"></div>
+  </div>
+  <div class="card">
+    <h2>Quanto custa uma ida ao mercado</h2>
+    <p class="sub">Cada ponto é um ticket. A linha é a média móvel de 5 compras.</p>
+    <div id="chart-ticket"></div>
+  </div>
+</section>
+
+<section class="panel" id="p-cat" role="tabpanel" hidden>
+  <div class="card">
+    <h2>Em que vai o dinheiro</h2>
+    <p class="sub" id="cat-sub"></p>
+    <div class="rows" id="rows-cat"></div>
+  </div>
+  <div class="card">
+    <h2>Composição, mês a mês</h2>
+    <p class="sub">Participação de cada categoria no gasto do mês. Passe o mouse para o valor.</p>
+    <ul class="legend" id="legend-cat"></ul>
+    <div id="chart-comp"></div>
+  </div>
+</section>
+
+<section class="panel" id="p-prod" role="tabpanel" hidden>
+  <div class="card">
+    <h2>Todo produto comprado</h2>
+    <p class="sub">Clique no cabeçalho para ordenar. A busca casa qualquer parte do nome.</p>
+    <div class="controls">
+      <input type="search" id="q" placeholder="buscar produto…" aria-label="Buscar produto">
+      <select id="f-cat" aria-label="Filtrar por categoria"><option value="">todas as categorias</option></select>
+      <span class="pill" id="prod-count"></span>
+    </div>
+    <div class="scroll tall">
+      <table id="t-prod">
+        <thead><tr>
+          <th data-k="0" aria-sort="none">Produto</th>
+          <th data-k="1" aria-sort="none">Categoria</th>
+          <th data-k="3" class="num" aria-sort="none">Compras</th>
+          <th data-k="2" class="num" aria-sort="descending">Gasto</th>
+        </tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="panel" id="p-preco" role="tabpanel" hidden>
+  <div class="card">
+    <h2>O preço mudou?</h2>
+    <p class="sub" id="preco-sub"></p>
+    <div class="note-box">
+      Isto é o preço <strong>que ele pagou</strong>, não a etiqueta da prateleira. Promoção, troca de
+      formato e mudança de marca entram aqui como variação de preço — e o ticket não distingue nenhuma
+      das três. Trate como indício, e olhe a série antes de concluir.
+    </div>
+    <div class="scroll tall">
+      <table id="t-preco">
+        <thead><tr>
+          <th data-k="0" aria-sort="none">Produto</th>
+          <th data-k="4" class="num" aria-sort="none">Compras</th>
+          <th data-k="1" class="num" aria-sort="none">Primeiro</th>
+          <th data-k="2" class="num" aria-sort="none">Último</th>
+          <th data-k="3" class="num" aria-sort="descending">Variação</th>
+          <th>Série</th>
+        </tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="panel" id="p-fontes" role="tabpanel" hidden>
+  <div class="card">
+    <h2>O que esta página é, e o que ela não é</h2>
+    <div class="note-box" id="escopo"></div>
+    <ul class="tight">
+      <li><strong>Cobre só o que tem ticket.</strong> São os tickets digitais da Mercadona que chegaram
+        por e-mail. Dos lançamentos Mercadona do extrato, cerca de metade tem ticket — e a Mercadona é
+        só parte do gasto de mercado, que inclui Consum, Carrefour, padaria e açougue do bairro. Para o
+        total de verdade, a fonte é a categoria <code>alimentacao</code> do ledger, não esta página.</li>
+      <li><strong>Ticket não é transação.</strong> O extrato diz <code>MERCADONA -89,22</code>; o ticket
+        diz o que foi comprado. São registros distintos, e casam por (data, total, final do cartão).</li>
+      <li><strong>A classificação de produto é regra, não julgamento.</strong> Casamento por padrão no
+        nome, com prioridade por faixa. O que nenhuma regra alcança aparece como
+        <em>(sem categoria)</em> — visível de propósito, porque é ele que vira a fila de correção.</li>
+      <li><strong>Um produto que muda de nome vira dois.</strong> A normalização resolve caixa, acento e
+        espaço; não resolve uma letra trocada pelo fornecedor. O ledger já foi mordido por isso duas
+        vezes. A lista por gasto é onde um par duplicado salta à vista.</li>
+      <li><strong>A soma dos itens fecha contra o total do ticket</strong> nos 191, e o total do ticket
+        contra o assunto do e-mail. É a conferência que a ingestão roda; esta página só a herda.</li>
+    </ul>
+    <h2 style="margin-top:22px">Como regerar</h2>
+    <p class="sub" style="margin-bottom:10px">Depois de corrigir a taxonomia, ou de ingerir ticket novo:</p>
+    <div class="scroll"><table><tbody>
+      <tr><td><code>mercadona.py sync</code></td><td>ticket novo que chegou na sua conta</td></tr>
+      <tr><td><code>mercadona.py encaminhados &lt;id&gt;</code></td><td>ticket que chegou encaminhado</td></tr>
+      <tr><td><code>dashboard_mercado.py</code></td><td>regera esta página</td></tr>
+    </tbody></table></div>
+  </div>
+</section>
+
+<footer>
+  <span id="foot"></span>
+</footer>
+</div>
+
+<script id="dados" type="application/json">__DADOS__</script>
+<script>
+"use strict";
+const D = JSON.parse(document.getElementById("dados").textContent);
+const eur = n => n.toLocaleString("pt-BR", {minimumFractionDigits: 2, maximumFractionDigits: 2}) + " €";
+const eur0 = n => n.toLocaleString("pt-BR", {maximumFractionDigits: 0}) + " €";
+const CORES = i => `var(--c${Math.min(i, 12)})`;
+const MES_LBL = m => { const [a, b] = m.split("-"); return b + "/" + a.slice(2); };
+
+/* --- abas ---------------------------------------------------------------- */
+const tabs = [...document.querySelectorAll(".tabbar button")];
+tabs.forEach(b => b.addEventListener("click", () => {
+  tabs.forEach(o => o.setAttribute("aria-selected", String(o === b)));
+  document.querySelectorAll(".panel").forEach(p => { p.hidden = true; });
+  document.getElementById("p-" + b.dataset.tab).hidden = false;
+}));
+
+/* --- cabeçalho ----------------------------------------------------------- */
+const R = D.resumo;
+document.getElementById("stamp").textContent =
+  `gerado em ${D.gerado} · taxonomia: ${D.origem_regras === "planilha" ? "aba «produtos» da planilha" : "regras semente do repositório"}`;
+document.getElementById("periodo").textContent = `De ${R.primeiro} a ${R.ultimo}.`;
+document.getElementById("foot").textContent =
+  `${R.tickets} tickets · ${R.itens} itens · ${R.produtos} produtos distintos · fonte: _normalized/financas/mercadona/`;
+
+const ticketMedio = R.total / R.tickets;
+const kpis = [
+  ["Gasto total", eur(R.total), `${R.tickets} tickets`],
+  ["Ticket médio", eur(ticketMedio), `${(R.itens / R.tickets).toFixed(1)} itens por compra`],
+  ["Produtos distintos", R.produtos.toLocaleString("pt-BR"), `${R.itens.toLocaleString("pt-BR")} linhas de item`],
+  ["Classificado", R.cobertura_gasto.toFixed(1) + "%", "do gasto, por categoria"],
+];
+document.getElementById("kpis").innerHTML = kpis.map(([l, v, n]) =>
+  `<div class="kpi"><div class="lbl">${l}</div><div class="val">${v}</div><div class="note">${n}</div></div>`).join("");
+
+/* --- gasto por mês ------------------------------------------------------- */
+(function () {
+  const W = 1040, H = 260, P = {t: 12, r: 12, b: 34, l: 52};
+  const iw = W - P.l - P.r, ih = H - P.t - P.b;
+  const max = Math.max(...D.mes_total, 1);
+  const bw = iw / D.meses.length;
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Gasto por mês">`;
+  for (let g = 0; g <= 4; g++) {
+    const y = P.t + ih - (ih * g / 4);
+    s += `<line class="gridline" x1="${P.l}" y1="${y}" x2="${W - P.r}" y2="${y}"/>`;
+    s += `<text class="axis-txt" x="${P.l - 8}" y="${y + 3}" text-anchor="end">${eur0(max * g / 4)}</text>`;
+  }
+  D.meses.forEach((m, i) => {
+    const v = D.mes_total[i], h = ih * v / max;
+    const x = P.l + i * bw + bw * 0.16, w = bw * 0.68;
+    s += `<rect class="bar${v ? "" : " empty"}" x="${x}" y="${P.t + ih - h}" width="${w}" height="${Math.max(h, v ? 1 : 2)}" rx="2">`
+       + `<title>${m} · ${eur(v)} · ${D.mes_tickets[i]} ticket(s)</title></rect>`;
+    if (i % 2 === 0 || D.meses.length < 14) {
+      s += `<text class="axis-txt" x="${x + w / 2}" y="${H - 12}" text-anchor="middle">${MES_LBL(m)}</text>`;
+    }
+  });
+  s += "</svg>";
+  document.getElementById("chart-mes").innerHTML = s;
+})();
+
+/* --- dispersão dos tickets ---------------------------------------------- */
+(function () {
+  const W = 1040, H = 230, P = {t: 12, r: 12, b: 30, l: 52};
+  const iw = W - P.l - P.r, ih = H - P.t - P.b;
+  const vals = D.tickets.map(t => t[1]);
+  const max = Math.max(...vals, 1);
+  const n = vals.length;
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Valor de cada ticket ao longo do tempo">`;
+  for (let g = 0; g <= 4; g++) {
+    const y = P.t + ih - (ih * g / 4);
+    s += `<line class="gridline" x1="${P.l}" y1="${y}" x2="${W - P.r}" y2="${y}"/>`;
+    s += `<text class="axis-txt" x="${P.l - 8}" y="${y + 3}" text-anchor="end">${eur0(max * g / 4)}</text>`;
+  }
+  D.tickets.forEach((t, i) => {
+    const x = P.l + (n < 2 ? iw / 2 : iw * i / (n - 1));
+    const y = P.t + ih - ih * t[1] / max;
+    s += `<circle cx="${x}" cy="${y}" r="2.6" fill="var(--acc)" opacity=".5"><title>${t[0]} · ${eur(t[1])} · ${t[2]} itens</title></circle>`;
+  });
+  const k = 5, pts = [];
+  for (let i = 0; i < n; i++) {
+    const a = Math.max(0, i - k + 1);
+    const m = vals.slice(a, i + 1).reduce((x, y) => x + y, 0) / (i - a + 1);
+    pts.push(`${P.l + (n < 2 ? iw / 2 : iw * i / (n - 1))},${P.t + ih - ih * m / max}`);
+  }
+  s += `<polyline class="spark" points="${pts.join(" ")}"/>`;
+  const first = D.tickets[0], last = D.tickets[n - 1];
+  s += `<text class="axis-txt" x="${P.l}" y="${H - 10}">${first[0]}</text>`;
+  s += `<text class="axis-txt" x="${W - P.r}" y="${H - 10}" text-anchor="end">${last[0]}</text>`;
+  s += "</svg>";
+  document.getElementById("chart-ticket").innerHTML = s;
+})();
+
+/* --- categorias ---------------------------------------------------------- */
+(function () {
+  const total = D.por_categoria.reduce((a, b) => a + b, 0);
+  const ordem = D.categorias.map((c, i) => i).sort((a, b) => D.por_categoria[b] - D.por_categoria[a]);
+  const max = Math.max(...D.por_categoria, 1);
+  document.getElementById("cat-sub").textContent =
+    `${D.categorias.length - 1} categorias sobre ${eur(total)}. O «sem categoria» fica visível de propósito.`;
+  document.getElementById("rows-cat").innerHTML = ordem.map(i => {
+    const v = D.por_categoria[i], pc = total ? (v / total * 100) : 0;
+    return `<div class="row"><div class="name">${D.rotulos[i]}</div>`
+         + `<div class="track"><div class="fill" style="width:${(v / max * 100).toFixed(2)}%;background:${CORES(i)}"></div></div>`
+         + `<div class="amt">${eur(v)} <span class="pill">${pc.toFixed(1)}%</span></div></div>`;
+  }).join("");
+  document.getElementById("legend-cat").innerHTML = ordem.map(i =>
+    `<li><span class="swatch" style="background:${CORES(i)}"></span>${D.rotulos[i]}</li>`).join("");
+
+  const W = 1040, H = 300, P = {t: 12, r: 12, b: 34, l: 40};
+  const iw = W - P.l - P.r, ih = H - P.t - P.b;
+  const bw = iw / D.meses.length;
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Composição por categoria, mês a mês">`;
+  D.meses.forEach((m, mi) => {
+    const linha = D.mes_cat[mi];
+    const tot = linha.reduce((a, b) => a + b, 0);
+    const x = P.l + mi * bw + bw * 0.16, w = bw * 0.68;
+    if (!tot) {
+      s += `<rect class="bar empty" x="${x}" y="${P.t + ih - 2}" width="${w}" height="2"/>`;
+    } else {
+      let acc = 0;
+      ordem.forEach(ci => {
+        const v = linha[ci];
+        if (!v) return;
+        const h = ih * v / tot;
+        const y = P.t + ih - acc - h;
+        s += `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${CORES(ci)}">`
+           + `<title>${m} · ${D.rotulos[ci]} · ${eur(v)} (${(v / tot * 100).toFixed(1)}%)</title></rect>`;
+        acc += h;
+      });
+    }
+    if (mi % 2 === 0 || D.meses.length < 14) {
+      s += `<text class="axis-txt" x="${x + w / 2}" y="${H - 12}" text-anchor="middle">${MES_LBL(m)}</text>`;
+    }
+  });
+  for (let g = 0; g <= 4; g++) {
+    const y = P.t + ih - (ih * g / 4);
+    s += `<text class="axis-txt" x="${P.l - 6}" y="${y + 3}" text-anchor="end">${g * 25}%</text>`;
+  }
+  s += "</svg>";
+  document.getElementById("chart-comp").innerHTML = s;
+})();
+
+/* --- tabela de produtos -------------------------------------------------- */
+(function () {
+  const tbody = document.querySelector("#t-prod tbody");
+  const sel = document.getElementById("f-cat");
+  const q = document.getElementById("q");
+  const count = document.getElementById("prod-count");
+  D.categorias.forEach((c, i) => {
+    const o = document.createElement("option");
+    o.value = String(i); o.textContent = D.rotulos[i];
+    sel.appendChild(o);
+  });
+  let ordK = 2, ordDesc = true;
+  function pinta() {
+    const termo = q.value.trim().toUpperCase();
+    const cat = sel.value;
+    let linhas = D.produtos.filter(p =>
+      (!termo || p[0].toUpperCase().includes(termo)) && (cat === "" || String(p[1]) === cat));
+    linhas = linhas.slice().sort((a, b) => {
+      const x = a[ordK], y = b[ordK];
+      const c = typeof x === "string" ? x.localeCompare(y, "pt-BR") : x - y;
+      return ordDesc ? -c : c;
+    });
+    const soma = linhas.reduce((a, p) => a + p[2], 0);
+    count.textContent = `${linhas.length} produto(s) · ${eur(soma)}`;
+    tbody.innerHTML = linhas.slice(0, 600).map(p =>
+      `<tr><td>${p[0]}</td><td><span class="swatch" style="display:inline-block;background:${CORES(p[1])}"></span> ${D.rotulos[p[1]]}</td>`
+      + `<td class="num">${p[3]}</td><td class="num">${eur(p[2])}</td></tr>`).join("");
+  }
+  document.querySelectorAll("#t-prod th").forEach(th => {
+    const act = () => {
+      const k = Number(th.dataset.k);
+      if (k === ordK) { ordDesc = !ordDesc; } else { ordK = k; ordDesc = k !== 0; }
+      document.querySelectorAll("#t-prod th").forEach(o =>
+        o.setAttribute("aria-sort", o === th ? (ordDesc ? "descending" : "ascending") : "none"));
+      pinta();
+    };
+    th.tabIndex = 0;
+    th.addEventListener("click", act);
+    th.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); act(); } });
+  });
+  q.addEventListener("input", pinta);
+  sel.addEventListener("change", pinta);
+  pinta();
+})();
+
+/* --- preços -------------------------------------------------------------- */
+(function () {
+  const chaves = Object.keys(D.series);
+  document.getElementById("preco-sub").textContent =
+    `${chaves.length} produtos comprados em ${R.min_compras_serie} datas distintas ou mais. `
+    + `Outros ${R.descartados_serie} ficaram de fora: com poucos pontos, "variação" é ruído.`;
+  const linhas = chaves.map(k => {
+    const serie = D.series[k];
+    const nome = D.produtos[Number(k)][0];
+    const p0 = serie[0][1], p1 = serie[serie.length - 1][1];
+    const varr = p0 ? (p1 - p0) / p0 * 100 : 0;
+    return [nome, p0, p1, varr, serie.length, serie];
+  });
+  const tbody = document.querySelector("#t-preco tbody");
+  let ordK = 3, ordDesc = true;
+  function spark(serie) {
+    const w = 130, h = 26;
+    const vs = serie.map(p => p[1]);
+    const lo = Math.min(...vs), hi = Math.max(...vs), amp = (hi - lo) || 1;
+    const pts = serie.map((p, i) =>
+      `${(w * i / Math.max(serie.length - 1, 1)).toFixed(1)},${(h - 3 - (h - 6) * (p[1] - lo) / amp).toFixed(1)}`);
+    return `<svg width="${w}" height="${h}" role="img" aria-label="série de preço"><polyline class="spark" points="${pts.join(" ")}"/></svg>`;
+  }
+  function pinta() {
+    const ord = linhas.slice().sort((a, b) => {
+      const x = a[ordK], y = b[ordK];
+      const c = typeof x === "string" ? x.localeCompare(y, "pt-BR") : x - y;
+      return ordDesc ? -c : c;
+    });
+    tbody.innerHTML = ord.map(r => {
+      const cls = r[3] > 0.5 ? "up" : (r[3] < -0.5 ? "down" : "");
+      const sinal = r[3] > 0 ? "+" : "";
+      return `<tr><td>${r[0]}</td><td class="num">${r[4]}</td>`
+        + `<td class="num">${r[1].toFixed(2)}</td><td class="num">${r[2].toFixed(2)}</td>`
+        + `<td class="num ${cls}">${sinal}${r[3].toFixed(1)}%</td><td>${spark(r[5])}</td></tr>`;
+    }).join("");
+  }
+  document.querySelectorAll("#t-preco th[data-k]").forEach(th => {
+    const act = () => {
+      const k = Number(th.dataset.k);
+      if (k === ordK) { ordDesc = !ordDesc; } else { ordK = k; ordDesc = k !== 0; }
+      document.querySelectorAll("#t-preco th[data-k]").forEach(o =>
+        o.setAttribute("aria-sort", o === th ? (ordDesc ? "descending" : "ascending") : "none"));
+      pinta();
+    };
+    th.tabIndex = 0;
+    th.addEventListener("click", act);
+    th.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); act(); } });
+  });
+  pinta();
+})();
+
+/* --- escopo -------------------------------------------------------------- */
+document.getElementById("escopo").innerHTML =
+  `Esta página descreve <strong>${eur(R.total)}</strong> em ${R.tickets} tickets da Mercadona, `
+  + `entre ${R.primeiro} e ${R.ultimo}. Não é o seu gasto de mercado: é a parte dele que veio com `
+  + `nota detalhada.`;
+</script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+# A global gitignore may ignore .claude/ everywhere; compat/ needs it tracked.
+!.claude/
+__pycache__/
+.venv/
+*.db
+*.db-shm
+*.db-wal
+.DS_Store
+.env
+.env.*
+*token*.json
+client_secret*.json
+credentials.json

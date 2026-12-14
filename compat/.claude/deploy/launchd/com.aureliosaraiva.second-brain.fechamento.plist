@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Fechamento do dia. TEMPLATE — não instale este arquivo direto.
+
+  Ao contrário do heartbeat, aqui NÃO há caminho primário por `/loop`: o gatilho é
+  meia-noite no Brasil, e por definição não existe terminal aberto àquela hora.
+  Este LaunchAgent é o único caminho.
+
+  Instalação:
+    .claude/deploy/install_agents.sh install fechamento
+  Remoção:
+    .claude/deploy/install_agents.sh uninstall fechamento
+
+  O instalador resolve __PROJECT_DIR__, __HOME__ e __PATH__. Copiar este template
+  na mão sem substituir produz um agente que carrega e nunca executa nada.
+
+  ================================================================
+  POR QUE 05:00, e não 00:00
+  ================================================================
+
+  launchd dispara no fuso do SISTEMA, que aqui é Europe/Madrid. O alvo é meia-noite
+  em America/Sao_Paulo, e o delta entre os dois oscila ao longo do ano — a Espanha
+  tem horário de verão, o Brasil não tem mais:
+
+    verão europeu (CEST, UTC+2) → delta 5h → 05:00 Madrid = 00:00 BRT  (exato)
+    inverno europeu (CET, UTC+1) → delta 4h → 05:00 Madrid = 01:00 BRT  (1h atrasado)
+
+  05:00 fixo é a escolha certa porque o erro cai sempre para o mesmo lado: o ciclo
+  nunca dispara ANTES da meia-noite brasileira. Disparar cedo fecharia um dia que
+  ainda não terminou — e o que ficasse de fora nunca mais seria fechado, porque o
+  `last_fechamento` já teria avançado. Uma hora de atraso no inverno não custa nada.
+
+  Em viagem ao Brasil o Mac muda de fuso e o ciclo passa a rodar às 05:00 BRT: cinco
+  horas mais tarde, fechando o mesmo dia. Continua correto, só sai de manhã.
+
+  ================================================================
+  O MAC PRECISA ESTAR ACORDADO — este é o modo de falha desta peça
+  ================================================================
+
+  StartCalendarInterval dispara ao acordar da suspensão, mas um laptop que passou a
+  noite inteira fechado só acorda quando ele abrir a tampa — e aí o ciclo roda tarde,
+  ou não roda. Agende o wake, uma vez:
+
+    sudo pmset repeat wakeorpoweron MTWRFSU 04:55:00
+
+  Sem isso o dia é pulado em silêncio. O prompt se defende disso (o passo 1 de
+  fechamento.md fecha até 7 dias pendentes de uma vez), mas defesa não é substituto:
+  fechar quarta-feira no sábado produz um resumo pior que fechá-la na quinta.
+
+  Conferir o agendamento:  pmset -g sched
+  Desfazer:                sudo pmset repeat cancel
+-->
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.aureliosaraiva.second-brain.fechamento</string>
+
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/bash</string>
+    <string>__PROJECT_DIR__/.claude/hooks/fechamento-run.sh</string>
+  </array>
+
+  <key>WorkingDirectory</key>
+  <string>__PROJECT_DIR__</string>
+
+  <!-- launchd não herda o ambiente do login. Sem HOME o `claude` não acha a
+       configuração nem os conectores MCP — e sem conector MCP este ciclo não tem
+       o que fazer: Notion e Slack são o produto dele, não um detalhe. O sintoma
+       seria "nenhuma ferramenta disponível", que não aponta para a causa. -->
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>HOME</key>
+    <string>__HOME__</string>
+    <key>PATH</key>
+    <string>__PATH__</string>
+    <!-- Perfil único, de propósito. O fechamento lê os DOIS perfis e publica duas
+         páginas espelhadas; instalar o agente também no perfil pessoal produziria
+         dois runs disputando o mesmo dia, não um de cada lado. -->
+    <key>SECOND_BRAIN_PROFILE</key>
+    <string>trabalho</string>
+    <!-- Tarefa #42: sem isto o `gh` deste processo não autentica (ele usa
+         GITHUB_TOKEN, não o keychain), e `tarefas.py` falha em silêncio —
+         o ciclo reporta sucesso porque o resto correu, e pendência vencida
+         não vira tarefa. O instalador captura o valor do shell que roda
+         `install`, nunca o digite aqui. Se estiver vazio na instalação, o
+         instalador avisa em vez de gerar um agente mudo para o board. -->
+    <key>GITHUB_TOKEN</key>
+    <string>__GITHUB_TOKEN__</string>
+  </dict>
+
+  <!-- 05:07 Europe/Madrid — a hora local equivalente é CALCULADA na instalação,
+       porque launchd só entende o fuso do sistema e esta máquina muda de fuso.
+       Com `5` fixo e a máquina em -03, o "fechamento da madrugada" rodaria às
+       10:00 Madrid, no meio da manhã dele.
+       Uma vez por dia, todos os dias. Fim de semana também: dia sem registro sai
+       com `Dia vazio` marcado, e é justamente a série contínua que deixa o padrão
+       aparecer depois de três meses. -->
+  <key>StartCalendarInterval</key>
+  __FECHAMENTO_INTERVAL__
+
+  <!-- Sempre os dois. Falha de launchd sem log é invisível — e às 5 da manhã não
+       há ninguém olhando a tela para perceber que nada aconteceu. -->
+  <key>StandardOutPath</key>
+  <string>__PROJECT_DIR__/.claude/data/logs/fechamento-launchd.log</string>
+  <key>StandardErrorPath</key>
+  <string>__PROJECT_DIR__/.claude/data/logs/fechamento-launchd.log</string>
+
+  <!-- Falso: carregar o agente (no login, ou ao reinstalar) não deve fechar o dia.
+       RunAtLoad true faria cada `install` publicar uma página. -->
+  <key>RunAtLoad</key>
+  <false/>
+</dict>
+</plist>

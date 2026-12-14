@@ -1,0 +1,22 @@
+# Duas contas escrevem neste repositório ao mesmo tempo (plano cloud, seção 3).
+#
+# `merge=union` é driver EMBUTIDO no git: vale em qualquer clone e em todo
+# container cloud só por este arquivo estar versionado, sem `git config`. Ele
+# junta as linhas acrescentadas pelos dois lados, que é a resposta certa para
+# arquivo onde só se acrescenta.
+#
+# Só entra aqui o que é de fato append-only. `union` não entende linha: se os
+# dois lados EDITAREM a mesma linha, o resultado traz as duas versões, sem
+# aviso. Por isso os `.ndjson` de `_normalized/` que o `reparse` reescreve
+# inteiros (tickets, extratos, faturas, transferencias, reunioes) ficam de
+# fora: a posse por conta é o que os protege.
+
+memory/*/daily/*.md                        merge=union
+_raw/manifest.ndjson                       merge=union
+_normalized/conteudo/linkedin/metricas.ndjson merge=union
+state/*/runs.ndjson                        merge=union
+state/graph-historico.ndjson               merge=union
+
+# Cache de embeddings (2026-11-23): binário, sem diff nem merge de texto. Só a
+# conta T grava (embed_cache.pode_gravar), então não há dois escritores.
+state/embeddings/*.npz binary

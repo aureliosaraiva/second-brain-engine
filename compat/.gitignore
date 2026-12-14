@@ -1,0 +1,39 @@
+# O ~/.gitignore_global ignora `.claude/` em todo repo. Aqui não pode:
+# neste projeto `.claude/` É o agente — hooks, scripts, skills e prompts
+# das Fases 2 a 7 vivem lá e precisam de histórico.
+!.claude/
+
+# Dados e artefatos locais do agente
+.claude/data/
+.claude/models/
+.claude/scripts/.venv/
+__pycache__/
+*.db
+*.db-shm
+*.db-wal
+
+# Credenciais. A do Google pessoal (Fase 4) vive em
+# ~/.config/second-brain/google/ e nunca deveria chegar aqui — isto é rede de
+# segurança, não expectativa.
+.env
+.env.*
+*.pem
+*.key
+credentials.json
+*token*.json
+client_secret*.json
+*.credentials.json
+
+# macOS
+.DS_Store
+
+# Obsidian: plugins e tema podem ser versionados; estado de janela não.
+# Obsidian deixou de ser escritor do repositório (D4 do plano cloud, removido em 2026-11-22)
+.obsidian/
+
+# Artefato de build do publicar_artigo.py — centenas de KB de base64 por
+# regeração. Os PNGs e os HTMLs que os geram são versionados; só o composto sai.
+memory/conteudo/artigos/img/*.build.html
+
+# Estado do plugin harness-cmd: reescrito a cada SessionStart, conflito garantido com duas contas
+.claude/context.json

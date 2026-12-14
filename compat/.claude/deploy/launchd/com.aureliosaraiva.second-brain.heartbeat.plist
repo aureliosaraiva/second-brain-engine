@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Heartbeat sem terminal aberto. TEMPLATE — não instale este arquivo direto.
+
+  Este é o caminho secundário (D2 do PRD). O primário é `/loop` numa sessão viva:
+  zero infra, contexto acumulado entre iterações, e você vê o que acontece. Use
+  este quando quiser cobertura em viagem, máquina headless ou dia sem terminal.
+
+  Instalação:
+    .claude/deploy/install_agents.sh install heartbeat
+  Remoção:
+    .claude/deploy/install_agents.sh uninstall heartbeat
+
+  O instalador é quem resolve os placeholders __PROJECT_DIR__, __HOME__ e
+  __PATH__ ao copiar para ~/Library/LaunchAgents/. Editar este template na mão e
+  copiar sem substituir produz um agente que carrega e falha em silêncio.
+
+  AS HORAS NÃO FICAM NESTE ARQUIVO, e isso é deliberado. launchd só entende hora
+  no fuso do SISTEMA, e o fuso desta máquina muda: em 16/09/2026 ela estava em
+  America/Sao_Paulo (-03) e em 18/09 já estava em Europe/Madrid (+02), porque o
+  dono viaja. Qualquer número fixo aqui fica errado na próxima viagem.
+
+  A versão original tinha `13-20` escrito assumindo Madrid. Com a máquina em -03,
+  isso agendava 18:00–01:00 Madrid: SETE das oito execuções caíam fora da janela e
+  morriam com HEARTBEAT_OK — sucesso, não erro. Nunca funcionou, e nada acusou.
+
+  Agora `install_agents.sh` converte a janela dele (13:07–19:07 Europe/Madrid)
+  para o fuso do sistema **no momento da instalação**, e imprime as duas colunas.
+  `status` reconfere a cada chamada.
+
+  O que ainda exige ação humana: viajar DEPOIS de instalar desalinha de novo — o
+  launchd não segue fuso nomeado. `install_agents.sh status` acusa; reinstalar
+  corrige.
+
+  NÃO instale este plist e ao mesmo tempo mantenha um `/loop` rodando com o mesmo
+  perfil: são dois ciclos disputando o mesmo state. O lock em heartbeat-run.sh
+  cobre a corrida entre dois runs headless, não entre headless e sessão viva.
+-->
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.aureliosaraiva.second-brain.heartbeat</string>
+
+  <!-- ProgramArguments é array, um elemento por argumento. A mesma linha como
+       string única não dá erro: o agente carrega e nunca executa nada. -->
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/bash</string>
+    <string>__PROJECT_DIR__/.claude/hooks/heartbeat-run.sh</string>
+  </array>
+
+  <key>WorkingDirectory</key>
+  <string>__PROJECT_DIR__</string>
+
+  <!-- launchd não herda o ambiente do login. Sem HOME o `claude` não acha a
+       configuração nem os conectores MCP — e o sintoma é "nenhuma ferramenta
+       disponível", que não aponta para a causa. O PATH é capturado pelo
+       instalador a partir do shell real, não chutado aqui. -->
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>HOME</key>
+    <string>__HOME__</string>
+    <key>PATH</key>
+    <string>__PATH__</string>
+    <key>SECOND_BRAIN_PROFILE</key>
+    <string>trabalho</string>
+    <!-- Tarefa #42: mesmo gap do fechamento — sem isto `tarefas.py` não fala
+         com o board num ciclo headless. Capturado pelo instalador do shell
+         que roda `install`, nunca escrito aqui. -->
+    <key>GITHUB_TOKEN</key>
+    <string>__GITHUB_TOKEN__</string>
+  </dict>
+
+  <!-- Janela ativa dele: 13:00–19:00 Europe/Madrid, de hora em hora, no minuto 7
+       (o minuto cheio é onde todo agendador do mundo bate).
+       Comece em 60 min, não 30 (D5) — com MCP é o modelo que vê o retorno
+       inteiro de cada chamada, então cada ciclo custa contexto de verdade.
+       StartCalendarInterval (e não StartInterval) porque ele dispara ao acordar
+       da suspensão; num laptop que dorme, StartInterval perde o run e não
+       recupera. -->
+  <key>StartCalendarInterval</key>
+  __CALENDAR_INTERVALS__
+
+  <!-- Sempre os dois. Falha de launchd sem log é invisível: o agente some da
+       lista e não há onde perguntar por quê. -->
+  <key>StandardOutPath</key>
+  <string>__PROJECT_DIR__/.claude/data/logs/heartbeat-launchd.log</string>
+  <key>StandardErrorPath</key>
+  <string>__PROJECT_DIR__/.claude/data/logs/heartbeat-launchd.log</string>
+
+  <key>RunAtLoad</key>
+  <false/>
+</dict>
+</plist>

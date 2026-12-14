@@ -1,0 +1,1713 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dois Países, Uma Conta</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..800&family=Instrument+Sans:wght@400..700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+/* ===========================================================================
+   Tokens. Cinza de pedra com viés frio; o acento de cada país é o par
+   azul/âmbar validado para daltonismo. Toda cor sai daqui — nenhuma fica
+   definida só dentro de um @media, que é o bug clássico de artefato ilegível.
+   ======================================================================== */
+:root {
+  color-scheme: light;
+  --plane:    #f2f2ef;
+  --surface:  #fbfbf9;
+  --raised:   #ffffff;
+  --ink:      #16181c;
+  --ink-2:    #4e5159;
+  --muted:    #83868f;
+  --hair:     #e3e3de;
+  --axis:     #c6c6c0;
+  --wash:     rgba(22,24,28,0.045);
+  --ring:     rgba(22,24,28,0.09);
+
+  --es:       #2a78d6;
+  --es-soft:  rgba(42,120,214,0.10);
+  --br:       #eb6834;
+  --br-soft:  rgba(235,104,52,0.10);
+  --in:       #2a78d6;
+  --out:      #e34948;
+
+  --seq-1: #dfeafa; --seq-2: #b7d3f6; --seq-3: #86b6ef;
+  --seq-4: #3987e5; --seq-5: #256abf; --seq-6: #154a8c;
+  --seq-b1: #fbe4d9; --seq-b2: #f6c4ad; --seq-b3: #f09e79;
+  --seq-b4: #eb6834; --seq-b5: #c14f22; --seq-b6: #8f3916;
+
+  --good: #006300;
+  --warn: #fab219;
+  --crit: #d03b3b;
+
+  --alvo:  #fdf6e3;
+  --balco: #fbf3df;
+  --ruim:  #fbe4e4;
+  --font-display: "Archivo", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-body: "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --plane:   #0f1014;
+    --surface: #17181d;
+    --raised:  #1e2026;
+    --ink:     #f3f3f0;
+    --ink-2:   #b2b4bb;
+    --muted:   #7e818a;
+    --hair:    #2a2c33;
+    --axis:    #3a3d45;
+    --wash:    rgba(255,255,255,0.055);
+    --ring:    rgba(255,255,255,0.10);
+    --es:      #3987e5;
+    --es-soft: rgba(57,135,229,0.16);
+    --br:      #d95926;
+    --br-soft: rgba(217,89,38,0.16);
+    --in:      #3987e5;
+    --out:     #e66767;
+    --seq-1: #12345e; --seq-2: #184f95; --seq-3: #256abf;
+    --seq-4: #3987e5; --seq-5: #6da7ec; --seq-6: #9ec5f4;
+    --seq-b1: #4a2311; --seq-b2: #7a3818; --seq-b3: #a64d20;
+    --seq-b4: #d95926; --seq-b5: #ee8358; --seq-b6: #f6b394;
+    --alvo:  #2a2617;
+    --balco: #25210f;
+    --ruim:  #3a1f1f;
+    --good: #0ca30c;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --plane:   #0f1014;
+  --surface: #17181d;
+  --raised:  #1e2026;
+  --ink:     #f3f3f0;
+  --ink-2:   #b2b4bb;
+  --muted:   #7e818a;
+  --hair:    #2a2c33;
+  --axis:    #3a3d45;
+  --wash:    rgba(255,255,255,0.055);
+  --ring:    rgba(255,255,255,0.10);
+  --es:      #3987e5;
+  --es-soft: rgba(57,135,229,0.16);
+  --br:      #d95926;
+  --br-soft: rgba(217,89,38,0.16);
+  --in:      #3987e5;
+  --out:     #e66767;
+  --seq-1: #12345e; --seq-2: #184f95; --seq-3: #256abf;
+  --seq-4: #3987e5; --seq-5: #6da7ec; --seq-6: #9ec5f4;
+  --seq-b1: #4a2311; --seq-b2: #7a3818; --seq-b3: #a64d20;
+  --seq-b4: #d95926; --seq-b5: #ee8358; --seq-b6: #f6b394;
+  --alvo:  #2a2617;
+  --balco: #25210f;
+  --ruim:  #3a1f1f;
+  --good: #0ca30c;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--plane);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+.wrap { max-width: 1280px; margin: 0 auto; padding: 0 22px 90px; }
+
+/* --- tipografia ----------------------------------------------------------- */
+h1, h2, h3, .num, .eyebrow { font-family: var(--font-display); }
+h1 {
+  font-size: clamp(34px, 5.2vw, 58px);
+  font-variation-settings: "wdth" 112, "wght" 780;
+  line-height: 1.0; letter-spacing: -0.025em;
+  margin: 0; text-wrap: balance;
+}
+h2 {
+  font-size: 21px; font-variation-settings: "wdth" 104, "wght" 700;
+  letter-spacing: -0.012em; margin: 0 0 3px; text-wrap: balance;
+}
+h3 {
+  font-size: 13px; font-variation-settings: "wdth" 100, "wght" 700;
+  text-transform: uppercase; letter-spacing: 0.09em; color: var(--muted);
+  margin: 0 0 10px;
+}
+.eyebrow {
+  font-size: 11.5px; font-variation-settings: "wdth" 100, "wght" 700;
+  text-transform: uppercase; letter-spacing: 0.13em; color: var(--muted);
+}
+.lede { color: var(--ink-2); font-size: 14px; margin: 0 0 16px; max-width: 70ch; }
+.num { font-variant-numeric: tabular-nums; font-variation-settings: "wdth" 96, "wght" 720; }
+.mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+/* --- cabeçalho ------------------------------------------------------------ */
+.hero { padding: 46px 0 26px; border-bottom: 1px solid var(--hair); }
+.hero .meta { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 14px;
+  font-size: 13px; color: var(--ink-2); }
+.hero .meta b { color: var(--ink); font-weight: 600; }
+
+/* Placar: os dois países lado a lado, cada um na própria moeda, sem conversão. */
+.placar { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 26px; }
+.pais {
+  position: relative; padding: 20px 22px 18px;
+  background: var(--surface); border: 1px solid var(--ring); border-radius: 14px;
+  overflow: hidden;
+}
+.pais::before {
+  content: ""; position: absolute; inset: 0 auto 0 0; width: 4px;
+  background: var(--cor);
+}
+.pais .eyebrow { color: var(--cor); }
+.pais .big {
+  font-family: var(--font-display); font-size: clamp(26px, 3.4vw, 40px);
+  font-variation-settings: "wdth" 98, "wght" 760;
+  letter-spacing: -0.03em; line-height: 1.05; margin: 8px 0 2px;
+  font-variant-numeric: tabular-nums;
+}
+.pais .sub { font-size: 12.5px; color: var(--ink-2); }
+.pais .spark { margin-top: 14px; display: block; }
+
+/* --- abas ----------------------------------------------------------------- */
+.tabbar {
+  position: sticky; top: 0; z-index: 40;
+  display: flex; gap: 2px; align-items: stretch;
+  background: color-mix(in srgb, var(--plane) 88%, transparent);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--hair);
+  margin: 0 -22px; padding: 0 22px; overflow-x: auto;
+}
+.tabbar button {
+  font-family: var(--font-display); font-size: 14px;
+  font-variation-settings: "wdth" 100, "wght" 620;
+  background: none; border: 0; border-bottom: 2px solid transparent;
+  color: var(--muted); padding: 15px 16px 13px; cursor: pointer; white-space: nowrap;
+}
+.tabbar button:hover { color: var(--ink); }
+.tabbar button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--acc, var(--ink)); }
+.tabbar button[data-tab="es"] { --acc: var(--es); }
+.tabbar button[data-tab="br"] { --acc: var(--br); }
+
+/* --- controles ------------------------------------------------------------ */
+.controls {
+  display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: flex-end;
+  padding: 16px 0 6px;
+}
+.ctl { display: flex; flex-direction: column; gap: 5px; }
+.ctl > label { font-family: var(--font-display); font-size: 10.5px;
+  text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted);
+  font-variation-settings: "wdth" 100, "wght" 700; }
+select, input[type="text"], input[type="number"] {
+  font: inherit; font-size: 13.5px;
+  background: var(--surface); color: var(--ink);
+  border: 1px solid var(--axis); border-radius: 9px;
+  padding: 7px 10px; min-height: 36px;
+}
+input[type="number"] { width: 92px; }
+input[type="text"] { min-width: 210px; }
+select:focus-visible, input:focus-visible, button:focus-visible {
+  outline: 2px solid var(--es); outline-offset: 2px;
+}
+.seg { display: flex; border: 1px solid var(--axis); border-radius: 9px; overflow: hidden; }
+.seg button {
+  font: inherit; font-size: 13px; padding: 8px 13px; min-height: 36px;
+  background: var(--surface); color: var(--ink-2);
+  border: 0; border-right: 1px solid var(--axis); cursor: pointer;
+}
+.seg button:last-child { border-right: 0; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--plane); font-weight: 600; }
+.ghost {
+  font: inherit; font-size: 13px; padding: 8px 13px; min-height: 36px; cursor: pointer;
+  background: transparent; color: var(--ink-2);
+  border: 1px solid var(--axis); border-radius: 9px;
+}
+.ghost:hover { background: var(--wash); }
+.ghost:disabled { opacity: .4; cursor: default; }
+.ctl-note { font-size: 12px; color: var(--muted); width: 100%; margin: 0; }
+
+/* --- seções e cartões ----------------------------------------------------- */
+.panel { display: none; }
+.panel.on { display: block; }
+section { margin-top: 42px; }
+section:first-of-type { margin-top: 26px; }
+.head { margin-bottom: 14px; }
+.card {
+  background: var(--surface); border: 1px solid var(--ring);
+  border-radius: 14px; padding: 18px 20px;
+}
+.grid { display: grid; gap: 12px; }
+.kpis { grid-template-columns: repeat(auto-fit, minmax(178px, 1fr)); }
+.two { grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); }
+
+.tile { background: var(--surface); border: 1px solid var(--ring); border-radius: 14px; padding: 15px 17px; }
+.tile .k { font-family: var(--font-display); font-size: 10.5px; text-transform: uppercase;
+  letter-spacing: 0.1em; color: var(--muted); font-variation-settings: "wdth" 100, "wght" 700; }
+.tile .v { font-family: var(--font-display); font-size: 25px;
+  font-variation-settings: "wdth" 96, "wght" 740; letter-spacing: -0.025em;
+  font-variant-numeric: tabular-nums; margin: 7px 0 3px; }
+.tile .n { font-size: 12.5px; color: var(--ink-2); }
+.tile .n.pos { color: var(--good); }
+.tile .n.neg { color: var(--crit); }
+
+/* --- legendas e svg ------------------------------------------------------- */
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0 0 12px;
+  font-size: 12.5px; color: var(--ink-2); }
+.legend span { display: inline-flex; align-items: center; gap: 7px; }
+.swatch { width: 11px; height: 11px; border-radius: 3px; flex: none; }
+.chart { width: 100%; display: block; overflow: visible; }
+.tick { font-size: 11px; fill: var(--muted); font-family: var(--font-mono); }
+.axlabel { font-size: 11.5px; fill: var(--ink-2); font-family: var(--font-body); }
+.gridline { stroke: var(--hair); stroke-width: 1; }
+.baseline { stroke: var(--axis); stroke-width: 1; }
+.hitrect { fill: transparent; cursor: crosshair; }
+.hoverband { fill: var(--wash); pointer-events: none; }
+.scroll-x { overflow-x: auto; overflow-y: hidden; }
+.scroll-x > * { min-width: 580px; }
+
+#tip {
+  position: fixed; z-index: 90; pointer-events: none; opacity: 0;
+  transition: opacity .1s;
+  background: var(--raised); color: var(--ink);
+  border: 1px solid var(--ring); border-radius: 10px;
+  box-shadow: 0 8px 30px rgba(0,0,0,.22);
+  padding: 10px 12px; font-size: 12.5px; max-width: 300px;
+}
+#tip .tt { font-family: var(--font-display); font-variation-settings: "wght" 700;
+  margin-bottom: 6px; }
+#tip .tr { display: flex; justify-content: space-between; gap: 16px; }
+#tip .tr span:last-child { font-family: var(--font-mono); }
+#tip .tm { color: var(--muted); margin-top: 6px; font-size: 11.5px; }
+
+/* --- barras horizontais --------------------------------------------------- */
+.bars { display: flex; flex-direction: column; gap: 2px; }
+.row {
+  display: grid; grid-template-columns: minmax(118px, 200px) 1fr auto;
+  gap: 14px; align-items: center; padding: 5px 7px; border-radius: 8px;
+  font-size: 13px;
+}
+.row.click { cursor: pointer; }
+.row.click:hover { background: var(--wash); }
+.row .lbl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row .lbl .aside { color: var(--muted); font-size: 11.5px; }
+.row .track { height: 11px; background: var(--wash); border-radius: 4px; overflow: hidden; }
+.row .fill { height: 100%; border-radius: 4px; transform-origin: left;
+  animation: grow .42s cubic-bezier(.2,.7,.3,1) both; }
+@keyframes grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@media (prefers-reduced-motion: reduce) { .row .fill { animation: none; } }
+.row .val { font-family: var(--font-mono); font-size: 12.5px; color: var(--ink-2);
+  min-width: 104px; text-align: right; }
+.row .val b { color: var(--ink); font-weight: 600; }
+
+/* --- grade do orçamento ----------------------------------------------------
+   Mês nas colunas, linha por rubrica, como a planilha que ele já valida à mão.
+   A primeira coluna gruda porque com 12 meses mais o balanço a grade rola na
+   horizontal em qualquer tela, e rubrica sem nome não se lê. */
+.grade { border-collapse: separate; border-spacing: 0; font-size: 12.5px; width: max-content; min-width: 100%; }
+.grade th, .grade td { padding: 5px 9px; border-bottom: 1px solid var(--hair); white-space: nowrap; }
+.grade thead th { position: sticky; top: 0; z-index: 3; background: var(--surface);
+  font-family: var(--font-display); font-size: 10.5px; text-transform: uppercase;
+  letter-spacing: .08em; color: var(--muted); text-align: right; }
+.grade thead th:first-child { text-align: left; z-index: 4; left: 0; }
+.grade .rub { position: sticky; left: 0; z-index: 2; background: var(--surface);
+  text-align: left; min-width: 190px; }
+.grade td.v { text-align: right; font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums; }
+.grade tr.sec .rub { font-family: var(--font-display); font-variation-settings: "wdth" 96, "wght" 720;
+  font-size: 12px; text-transform: uppercase; letter-spacing: .07em; padding-top: 16px; }
+.grade tr.sec td { padding-top: 16px; border-bottom-color: var(--axis); }
+.grade tr.item .rub { padding-left: 22px; color: var(--ink-2); }
+.grade tr.sub { background: var(--wash); font-weight: 600; }
+.grade tr.sub .rub { background: var(--wash); font-style: italic; }
+.grade tr.alvo .rub, .grade tr.alvo td { background: var(--alvo); font-weight: 600; }
+.grade td.bal { background: var(--balco); font-weight: 700; border-left: 2px solid var(--axis); }
+.grade th.bal { background: var(--balco); border-left: 2px solid var(--axis); }
+.grade td.ruim { background: var(--ruim); color: var(--crit); font-weight: 600; }
+.grade tr:hover .rub, .grade tr:hover td { background: var(--wash); }
+.grade tr.sec:hover td { background: none; }
+
+/* --- tabela --------------------------------------------------------------- */
+.tablewrap { overflow-x: auto; margin: 0 -4px; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: 8px 11px; border-bottom: 1px solid var(--hair); white-space: nowrap; }
+th { font-family: var(--font-display); font-size: 10.5px; text-transform: uppercase;
+  letter-spacing: 0.09em; color: var(--muted); font-variation-settings: "wdth" 100, "wght" 700;
+  cursor: pointer; user-select: none; }
+th:hover { color: var(--ink); }
+td.num2 { text-align: right; font-family: var(--font-mono); }
+td.neg { color: var(--crit); }
+td.pos { color: var(--good); }
+td.desc { white-space: normal; min-width: 230px; }
+tbody tr:hover { background: var(--wash); }
+.pill {
+  display: inline-block; padding: 2px 8px; border-radius: 999px;
+  font-size: 11px; border: 1px solid var(--ring); color: var(--ink-2); background: var(--wash);
+}
+.pager { display: flex; gap: 12px; align-items: center; margin-top: 14px;
+  font-size: 13px; color: var(--ink-2); }
+
+/* --- ponte ---------------------------------------------------------------- */
+.ponte-grid { display: grid; grid-template-columns: 1fr auto 1fr; gap: 0;
+  align-items: center; margin: 4px 0 8px; }
+.ponte-lado { padding: 18px 20px; background: var(--surface);
+  border: 1px solid var(--ring); border-radius: 14px; }
+.ponte-lado .big { font-family: var(--font-display); font-size: 27px;
+  font-variation-settings: "wdth" 96, "wght" 750; letter-spacing: -0.025em;
+  font-variant-numeric: tabular-nums; margin: 6px 0 2px; }
+.ponte-seta { padding: 0 16px; color: var(--muted); font-size: 22px; text-align: center; }
+
+/* --- notas ---------------------------------------------------------------- */
+.note { display: grid; grid-template-columns: 3px 1fr; gap: 14px;
+  margin: 12px 0; font-size: 13.5px; color: var(--ink-2); }
+.note::before { content: ""; background: var(--warn); border-radius: 2px; }
+.note b { color: var(--ink); }
+.note code { font-family: var(--font-mono); font-size: 12px;
+  background: var(--wash); padding: 1px 5px; border-radius: 4px; }
+.foot { margin-top: 56px; padding-top: 20px; border-top: 1px solid var(--hair);
+  font-size: 12.5px; color: var(--muted); }
+.foot code { font-family: var(--font-mono); font-size: 12px;
+  background: var(--wash); padding: 1px 5px; border-radius: 4px; }
+.empty { color: var(--muted); font-size: 13.5px; padding: 26px 0; text-align: center; }
+
+@media (max-width: 720px) {
+  .wrap { padding: 0 14px 60px; }
+  .placar { grid-template-columns: 1fr; }
+  .ponte-grid { grid-template-columns: 1fr; gap: 10px; }
+  .ponte-seta { padding: 4px 0; transform: rotate(90deg); }
+  .row { grid-template-columns: minmax(92px, 132px) 1fr auto; }
+  .tabbar { margin: 0 -14px; padding: 0 14px; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="hero">
+  <div class="eyebrow" id="eyebrow"></div>
+  <h1>Dois países,<br>uma conta só</h1>
+  <div class="meta" id="meta"></div>
+  <div class="placar">
+    <div class="pais" style="--cor:var(--es)" id="placar-es"></div>
+    <div class="pais" style="--cor:var(--br)" id="placar-br"></div>
+  </div>
+</header>
+
+<nav class="tabbar" role="tablist" aria-label="Seções do relatório">
+  <button role="tab" data-tab="geral" aria-selected="true">Panorama</button>
+  <button role="tab" data-tab="orc" aria-selected="false">Orçamento</button>
+  <button role="tab" data-tab="es" aria-selected="false">Espanha · €</button>
+  <button role="tab" data-tab="br" aria-selected="false">Brasil · R$</button>
+  <button role="tab" data-tab="ponte" aria-selected="false">A ponte</button>
+  <button role="tab" data-tab="fontes" aria-selected="false">Fontes e ressalvas</button>
+</nav>
+
+<div class="controls" role="group" aria-label="Filtros">
+  <div class="ctl"><label for="f-de">De</label><select id="f-de"></select></div>
+  <div class="ctl"><label for="f-ate">Até</label><select id="f-ate"></select></div>
+  <div class="ctl">
+    <label>Movimentação interna</label>
+    <div class="seg" id="f-interna">
+      <button data-v="0" aria-pressed="true">Fora</button>
+      <button data-v="1" aria-pressed="false">Dentro</button>
+    </div>
+  </div>
+  <div class="ctl" id="wrap-taxa">
+    <label for="f-taxa">R$ por € <span style="text-transform:none;letter-spacing:0">(só no Panorama)</span></label>
+    <input type="number" id="f-taxa" step="0.01" min="0.01">
+  </div>
+  <div class="ctl"><label for="f-busca">Buscar</label>
+    <input type="text" id="f-busca" placeholder="estabelecimento, categoria…"></div>
+  <div class="ctl"><label>&nbsp;</label><button class="ghost" id="f-reset">Limpar</button></div>
+  <p class="ctl-note" id="nota-filtro"></p>
+</div>
+
+<!-- ============================ PANORAMA ============================== -->
+<div class="panel on" id="p-geral" role="tabpanel">
+  <section>
+    <div class="head">
+      <h2>Os dois lados na mesma régua</h2>
+      <p class="lede" id="lede-geral"></p>
+    </div>
+    <div class="grid kpis" id="geral-kpis"></div>
+  </section>
+
+  <section>
+    <div class="head"><h2>Quanto cada lado consome</h2>
+      <p class="lede">Só gasto, convertido para euro. A barra de cada mês é o total, partido
+        entre os dois lados.</p></div>
+    <div class="card">
+      <div class="legend" id="leg-split"></div>
+      <div class="scroll-x"><div id="c-split"></div></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="head"><h2>Entrou, saiu, sobrou</h2>
+      <p class="lede">Entrada acima da linha, saída abaixo, resultado na linha escura —
+        tudo somado e convertido.</p></div>
+    <div class="card">
+      <div class="legend" id="leg-fluxo-g"></div>
+      <div class="scroll-x"><div id="c-fluxo-g"></div></div>
+    </div>
+  </section>
+</div>
+
+<!-- ============================ ESPANHA =============================== -->
+<div class="panel" id="p-orc" role="tabpanel"></div>
+
+<div class="panel" id="p-es" role="tabpanel"></div>
+
+<!-- ============================ BRASIL ================================ -->
+<div class="panel" id="p-br" role="tabpanel"></div>
+
+<!-- ============================ PONTE ================================= -->
+<div class="panel" id="p-ponte" role="tabpanel">
+  <section>
+    <div class="head">
+      <h2>O dinheiro que atravessa</h2>
+      <p class="lede">Só o que sai de uma conta sua e chega em outra conta sua — identificado
+        pelo seu nome completo na descrição, o que deixa de fora Pix para terceiros que
+        compartilham o sobrenome. Cada perna fica na própria moeda: entre elas existe a Wise,
+        que tem saldo próprio, então <b>o que entra num dia não é o que sai no outro</b>.
+        A conversão em si, com data e taxa, está mais abaixo.</p>
+    </div>
+    <div class="ponte-grid">
+      <div class="ponte-lado" id="ponte-es"></div>
+      <div class="ponte-seta">⇄</div>
+      <div class="ponte-lado" id="ponte-br"></div>
+    </div>
+    <div class="grid two" id="ponte-wise" style="margin-top:14px"></div>
+  </section>
+
+  <section>
+    <div class="head"><h2>Mês a mês, os dois lados</h2>
+      <p class="lede">Para cima o que saiu daquela conta; para baixo o que chegou nela.
+        Escalas independentes, porque são moedas diferentes — e porque a taxa medida cobre
+        só de julho de 2026 em diante, não os 21 meses do quadro.</p></div>
+    <div class="grid two">
+      <div class="card"><h3 style="color:var(--es)">Espanha · euro</h3>
+        <div class="scroll-x" style="--min:0"><div id="c-ponte-es"></div></div></div>
+      <div class="card"><h3 style="color:var(--br)">Brasil · real</h3>
+        <div class="scroll-x"><div id="c-ponte-br"></div></div></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="head"><h2>A taxa que ele realmente pagou</h2>
+      <p class="lede" id="lede-cambio"></p></div>
+    <div class="card"><div id="c-cambio" class="bars"></div></div>
+  </section>
+
+  <section>
+    <div class="head"><h2>O que ainda não fecha</h2></div>
+    <div id="ponte-notas"></div>
+  </section>
+
+  <section>
+    <div class="head"><h2>Cada travessia</h2></div>
+    <div class="card"><div class="tablewrap"><table>
+      <thead><tr><th>Data</th><th>Sentido</th><th>Conta</th><th>Descrição</th><th style="text-align:right">Valor</th></tr></thead>
+      <tbody id="ponte-tbody"></tbody>
+    </table></div></div>
+  </section>
+</div>
+
+<!-- ============================ FONTES ================================ -->
+<div class="panel" id="p-fontes" role="tabpanel">
+  <section>
+    <div class="head"><h2>O que este relatório não sabe</h2>
+      <p class="lede">Toda conferência que ficou aberta, escrita antes de você perguntar.</p></div>
+    <div id="qualidade"></div>
+  </section>
+  <section>
+    <div class="head"><h2>De onde vem cada número</h2></div>
+    <div class="card"><div class="tablewrap"><table>
+      <thead><tr><th>Conta</th><th>Banco</th><th>Moeda</th><th style="text-align:right">Lançamentos</th><th>Primeiro</th><th>Último</th></tr></thead>
+      <tbody id="contas-tbody"></tbody>
+    </table></div></div>
+  </section>
+</div>
+
+<div class="foot" id="rodape"></div>
+</div>
+
+<div id="tip" role="status" aria-live="polite"></div>
+
+<script id="dados" type="application/json">__DADOS__</script>
+<script>
+(() => {
+"use strict";
+const D = JSON.parse(document.getElementById("dados").textContent);
+
+const C_DATA = 0, C_CONTA = 1, C_DESC = 2, C_VAL = 3, C_MOEDA = 4,
+      C_CAT = 5, C_SUB = 6, C_REG = 7, C_VIAGEM = 8;
+
+const NAO_GASTO = new Set(D.nao_gasto);
+const MES = ["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
+const SEQ_ES = ["--seq-1","--seq-2","--seq-3","--seq-4","--seq-5","--seq-6"];
+const SEQ_BR = ["--seq-b1","--seq-b2","--seq-b3","--seq-b4","--seq-b5","--seq-b6"];
+
+const CAT_ROTULO = {
+  "alimentacao": "Alimentação", "casa-e-contas": "Casa e contas",
+  "restaurantes": "Restaurantes", "transporte": "Transporte",
+  "compras": "Compras", "viagens": "Viagens", "saque": "Saque",
+  "outros-gastos": "Outros gastos", "salario": "Salário",
+  "transferencia": "Transferência", "investimento": "Investimento"
+};
+const rotuloCat = c => CAT_ROTULO[c] || c || "Sem categoria";
+
+const S = {
+  de: D.periodos[0],
+  ate: D.periodos[D.periodos.length - 1],
+  taxa: D.taxa_padrao,
+  interna: false,
+  busca: "",
+  aba: "geral",
+  orcAno: null,
+  cat: { es: null, br: null },
+  tab: { es: { pag: 0, ord: "data", dir: -1 }, br: { pag: 0, ord: "data", dir: -1 } }
+};
+const POR_PAG = 30;
+
+/* ---------- formatação --------------------------------------------------- */
+const SIM = { EUR: "€", BRL: "R$" };
+const fmtN = (v, c = 2) => new Intl.NumberFormat("pt-BR",
+  { minimumFractionDigits: c, maximumFractionDigits: c }).format(v);
+const fmtM = (v, moeda) => `${SIM[moeda]} ${fmtN(v)}`;
+function curto(v) {
+  const a = Math.abs(v), s = v < 0 ? "-" : "";
+  if (a >= 1e6) return `${s}${fmtN(a / 1e6, 1)}M`;
+  if (a >= 1e3) return `${s}${fmtN(a / 1e3, a >= 1e4 ? 0 : 1)}k`;
+  return `${s}${fmtN(a, 0)}`;
+}
+const mLab = p => `${MES[+p.slice(5, 7) - 1]}/${p.slice(2, 4)}`;
+const mLongo = p => `${MES[+p.slice(5, 7) - 1]} de ${p.slice(0, 4)}`;
+const cv = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
+/** Real para euro. Só o Panorama usa — as abas de país nunca convertem. */
+const paraEur = (v, moedaIdx) => D.moedas[moedaIdx] === "EUR" ? v : v / S.taxa;
+
+const meses = () => D.periodos.filter(p => p >= S.de && p <= S.ate);
+
+/** `lado`: "es" | "br" | null (ambos). `comInterna` força ignorar o toggle. */
+function linhas(lado, comInterna) {
+  const usaInterna = comInterna === undefined ? S.interna : comInterna;
+  const q = S.busca.trim().toLowerCase();
+  const out = [];
+  for (const t of D.tx) {
+    const p = t[C_DATA].slice(0, 7);
+    if (p < S.de || p > S.ate) continue;
+    if (lado === "es" && t[C_REG] !== 0) continue;
+    if (lado === "br" && t[C_REG] !== 1) continue;
+    if (!usaInterna && NAO_GASTO.has(t[C_CAT])) continue;
+    if (q) {
+      const alvo = `${t[C_DESC]} ${D.categorias[t[C_CAT]] || ""} ` +
+        `${D.subcategorias[t[C_SUB]] || ""} ${D.contas[t[C_CONTA]]}`.toLowerCase();
+      if (!alvo.includes(q)) continue;
+    }
+    out.push(t);
+  }
+  return out;
+}
+
+/* ---------- tooltip ------------------------------------------------------ */
+const tip = document.getElementById("tip");
+function mostra(ev, html) {
+  tip.innerHTML = html; tip.style.opacity = "1";
+  const r = tip.getBoundingClientRect();
+  let x = ev.clientX + 16, y = ev.clientY + 16;
+  if (x + r.width > innerWidth - 8) x = ev.clientX - r.width - 16;
+  if (y + r.height > innerHeight - 8) y = ev.clientY - r.height - 16;
+  tip.style.left = Math.max(8, x) + "px";
+  tip.style.top = Math.max(8, y) + "px";
+}
+const some = () => { tip.style.opacity = "0"; };
+document.addEventListener("scroll", some, true);
+
+/* ---------- svg ---------------------------------------------------------- */
+const NS = "http://www.w3.org/2000/svg";
+function el(n, a, pai) {
+  const e = document.createElementNS(NS, n);
+  for (const k in a) e.setAttribute(k, a[k]);
+  if (pai) pai.appendChild(e);
+  return e;
+}
+function svgBase(host, w, h) {
+  host.innerHTML = "";
+  return el("svg", { viewBox: `0 0 ${w} ${h}`, width: "100%", height: h,
+    class: "chart", role: "img", preserveAspectRatio: "xMinYMid meet" }, host);
+}
+function ticks(max, alvo = 4) {
+  if (max <= 0) return { topo: 1, lista: [0, 1] };
+  const mag = Math.pow(10, Math.floor(Math.log10(max / alvo)));
+  const n = (max / alvo) / mag;
+  const passo = (n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10) * mag;
+  const topo = Math.ceil(max / passo) * passo;
+  const lista = [];
+  for (let v = 0; v <= topo + 1e-9; v += passo) lista.push(v);
+  return { topo, lista };
+}
+
+/* ---------- sparkline do placar ------------------------------------------ */
+function spark(host, serie, cor) {
+  const W = 260, H = 34;
+  const s = svgBase(host, W, H);
+  s.setAttribute("height", H);
+  const max = Math.max(1, ...serie);
+  const passo = serie.length > 1 ? W / (serie.length - 1) : W;
+  const pts = serie.map((v, i) => [i * passo, H - 3 - (v / max) * (H - 8)]);
+  const d = pts.map(p => p.join(",")).join(" ");
+  el("polygon", { points: `0,${H} ${d} ${W},${H}`, fill: cor, opacity: .14 }, s);
+  el("polyline", { points: d, fill: "none", stroke: cor, "stroke-width": 2,
+    "stroke-linejoin": "round", "stroke-linecap": "round" }, s);
+  const u = pts[pts.length - 1];
+  el("circle", { cx: u[0], cy: u[1], r: 3.5, fill: cor,
+    stroke: cv("--surface"), "stroke-width": 2 }, s);
+}
+
+/* ---------- barras divergentes (entrou/saiu/resultado) -------------------- */
+function fluxo(host, legendaHost, dados, moeda, conv) {
+  const ms = meses();
+  const W = Math.max(640, ms.length * 56), H = 320;
+  const m = { t: 16, r: 14, b: 32, l: 64 };
+  const iw = W - m.l - m.r, ih = H - m.t - m.b;
+  const max = Math.max(1, ...dados.map(d => Math.max(d.ent, d.sai, Math.abs(d.res))));
+  const tk = ticks(max);
+  const y = v => m.t + ih / 2 - (v / tk.topo) * (ih / 2);
+  const bw = Math.min(24, iw / ms.length * 0.33);
+  const s = svgBase(host, W, H);
+
+  for (const v of tk.lista) {
+    for (const sg of (v === 0 ? [1] : [1, -1])) {
+      const yy = y(v * sg);
+      el("line", { x1: m.l, x2: m.l + iw, y1: yy, y2: yy,
+        class: v === 0 ? "baseline" : "gridline" }, s);
+      el("text", { x: m.l - 9, y: yy + 4, class: "tick", "text-anchor": "end" }, s)
+        .textContent = v === 0 ? "0" : curto(v);
+    }
+  }
+  const cIn = cv("--in"), cOut = cv("--out"), cRes = cv("--ink");
+  dados.forEach((d, i) => {
+    const cx = m.l + (i + 0.5) * (iw / ms.length);
+    const hE = Math.max(0, (d.ent / tk.topo) * (ih / 2) - 1);
+    const hS = Math.max(0, (d.sai / tk.topo) * (ih / 2) - 1);
+    if (hE > 0) el("rect", { x: cx - bw - 1, y: y(0) - hE - 1, width: bw, height: hE, fill: cIn, rx: 4 }, s);
+    if (hS > 0) el("rect", { x: cx + 1, y: y(0) + 1, width: bw, height: hS, fill: cOut, rx: 4 }, s);
+    el("text", { x: cx, y: H - 11, class: "tick", "text-anchor": "middle" }, s)
+      .textContent = mLab(d.p);
+  });
+  const pts = dados.map((d, i) => [m.l + (i + 0.5) * (iw / ms.length), y(d.res)]);
+  el("polyline", { points: pts.map(p => p.join(",")).join(" "), fill: "none",
+    stroke: cRes, "stroke-width": 2, "stroke-linejoin": "round" }, s);
+  pts.forEach(p => el("circle", { cx: p[0], cy: p[1], r: 4, fill: cRes,
+    stroke: cv("--surface"), "stroke-width": 2 }, s));
+
+  dados.forEach((d, i) => {
+    const x0 = m.l + i * (iw / ms.length);
+    const r = el("rect", { x: x0, y: m.t, width: iw / ms.length, height: ih, class: "hitrect" }, s);
+    let banda = null;
+    r.addEventListener("mouseenter", () => {
+      banda = el("rect", { x: x0, y: m.t, width: iw / ms.length, height: ih, class: "hoverband" }, s);
+      s.insertBefore(banda, s.firstChild);
+    });
+    r.addEventListener("mousemove", ev => mostra(ev,
+      `<div class="tt">${mLongo(d.p)}</div>` +
+      `<div class="tr"><span>Entrou</span><span>${fmtM(d.ent, moeda)}</span></div>` +
+      `<div class="tr"><span>Saiu</span><span>${fmtM(d.sai, moeda)}</span></div>` +
+      `<div class="tr"><span><b>Resultado</b></span><span><b>${fmtM(d.res, moeda)}</b></span></div>` +
+      (conv ? `<div class="tm">convertido a ${fmtN(S.taxa)} R$/€</div>` : "")));
+    r.addEventListener("mouseleave", () => { some(); if (banda) banda.remove(); });
+  });
+  legendaHost.innerHTML =
+    `<span><i class="swatch" style="background:${cIn}"></i>Entrou</span>` +
+    `<span><i class="swatch" style="background:${cOut}"></i>Saiu</span>` +
+    `<span><i class="swatch" style="background:${cRes}"></i>Resultado do mês</span>`;
+}
+
+function serieFluxo(lado, conv) {
+  const ms = meses(), idx = new Map(ms.map((p, i) => [p, i]));
+  const d = ms.map(p => ({ p, ent: 0, sai: 0 }));
+  for (const t of linhas(lado)) {
+    const i = idx.get(t[C_DATA].slice(0, 7));
+    if (i === undefined) continue;
+    const v = conv ? paraEur(t[C_VAL], t[C_MOEDA]) : t[C_VAL];
+    if (v >= 0) d[i].ent += v; else d[i].sai += -v;
+  }
+  d.forEach(x => x.res = x.ent - x.sai);
+  return d;
+}
+
+/* ---------- barras empilhadas por país (Panorama) ------------------------ */
+function split() {
+  const host = document.getElementById("c-split");
+  const ms = meses(), idx = new Map(ms.map((p, i) => [p, i]));
+  const d = ms.map(p => ({ p, es: 0, br: 0 }));
+  for (const t of linhas(null)) {
+    if (t[C_VAL] >= 0) continue;
+    const i = idx.get(t[C_DATA].slice(0, 7));
+    if (i === undefined) continue;
+    const v = -paraEur(t[C_VAL], t[C_MOEDA]);
+    if (t[C_REG] === 1) d[i].br += v; else d[i].es += v;
+  }
+  const W = Math.max(640, ms.length * 56), H = 280;
+  const m = { t: 14, r: 14, b: 32, l: 64 };
+  const iw = W - m.l - m.r, ih = H - m.t - m.b;
+  const tk = ticks(Math.max(1, ...d.map(x => x.es + x.br)));
+  const y = v => m.t + ih - (v / tk.topo) * ih;
+  const s = svgBase(host, W, H);
+  for (const v of tk.lista) {
+    const yy = y(v);
+    el("line", { x1: m.l, x2: m.l + iw, y1: yy, y2: yy, class: v === 0 ? "baseline" : "gridline" }, s);
+    el("text", { x: m.l - 9, y: yy + 4, class: "tick", "text-anchor": "end" }, s)
+      .textContent = v === 0 ? "0" : curto(v);
+  }
+  const cES = cv("--es"), cBR = cv("--br");
+  const passo = iw / ms.length, bw = Math.min(30, passo * 0.5);
+  d.forEach((x, i) => {
+    const cx = m.l + (i + 0.5) * passo;
+    const hES = (x.es / tk.topo) * ih, hBR = (x.br / tk.topo) * ih;
+    // 2px de folga entre os segmentos: sem ela as duas cores encostam e o
+    // empilhamento vira um bloco só à distância.
+    if (hES > 0) el("rect", { x: cx - bw / 2, y: y(x.es), width: bw, height: Math.max(0, hES), fill: cES, rx: 4 }, s);
+    if (hBR > 0) el("rect", { x: cx - bw / 2, y: y(x.es + x.br), width: bw,
+      height: Math.max(0, hBR - 2), fill: cBR, rx: 4 }, s);
+    el("text", { x: cx, y: H - 11, class: "tick", "text-anchor": "middle" }, s)
+      .textContent = mLab(x.p);
+  });
+  d.forEach((x, i) => {
+    const x0 = m.l + i * passo;
+    const r = el("rect", { x: x0, y: m.t, width: passo, height: ih, class: "hitrect" }, s);
+    let banda = null;
+    r.addEventListener("mouseenter", () => {
+      banda = el("rect", { x: x0, y: m.t, width: passo, height: ih, class: "hoverband" }, s);
+      s.insertBefore(banda, s.firstChild);
+    });
+    const tot = x.es + x.br;
+    r.addEventListener("mousemove", ev => mostra(ev,
+      `<div class="tt">${mLongo(x.p)}</div>` +
+      `<div class="tr"><span>Espanha</span><span>${fmtM(x.es, "EUR")}</span></div>` +
+      `<div class="tr"><span>Brasil</span><span>${fmtM(x.br, "EUR")}</span></div>` +
+      `<div class="tm">${tot > 0 ? Math.round(x.br / tot * 100) : 0}% do gasto do mês foi no Brasil</div>`));
+    r.addEventListener("mouseleave", () => { some(); if (banda) banda.remove(); });
+  });
+  document.getElementById("leg-split").innerHTML =
+    `<span><i class="swatch" style="background:${cES}"></i>Espanha</span>` +
+    `<span><i class="swatch" style="background:${cBR}"></i>Brasil (convertido)</span>`;
+}
+
+/* ---------- categorias --------------------------------------------------- */
+function categorias(host, lado, moeda, cor) {
+  const abertaKey = lado || "es";
+  const aberta = S.cat[abertaKey];
+  const agr = new Map();
+  for (const t of linhas(lado)) {
+    if (t[C_VAL] >= 0) continue;
+    const cat = D.categorias[t[C_CAT]] || "";
+    if (aberta !== null && cat !== aberta) continue;
+    const k = aberta === null ? cat : (D.subcategorias[t[C_SUB]] || "(sem detalhe)");
+    const a = agr.get(k) || { v: 0, n: 0 };
+    a.v += -t[C_VAL]; a.n++;
+    agr.set(k, a);
+  }
+  const lista = [...agr.entries()].sort((a, b) => b[1].v - a[1].v);
+  if (!lista.length) { host.innerHTML = `<p class="empty">Nada no recorte atual.</p>`; return; }
+  const total = lista.reduce((s, x) => s + x[1].v, 0), max = lista[0][1].v;
+  const cabeca = aberta === null ? "" :
+    `<div class="row click" data-voltar="1" style="font-weight:600">` +
+    `<div class="lbl">← ${esc(rotuloCat(aberta))}</div><div class="track" style="background:transparent"></div>` +
+    `<div class="val"><b>${fmtM(total, moeda)}</b></div></div>`;
+  host.innerHTML = cabeca + lista.map(([k, a]) =>
+    `<div class="row${aberta === null ? " click" : ""}" data-cat="${esc(k)}">` +
+    `<div class="lbl">${esc(aberta === null ? rotuloCat(k) : (k || "(sem detalhe)"))}` +
+    ` <span class="aside">${a.n}×</span></div>` +
+    `<div class="track"><div class="fill" style="width:${(a.v / max * 100).toFixed(1)}%;background:${cor}"></div></div>` +
+    `<div class="val"><b>${fmtM(a.v, moeda)}</b> · ${(a.v / total * 100).toFixed(1)}%</div></div>`).join("");
+  host.querySelectorAll(".row.click").forEach(r => r.addEventListener("click", () => {
+    S.cat[abertaKey] = r.dataset.voltar ? null : r.dataset.cat;
+    renderPais(lado);
+  }));
+}
+
+/* ---------- heatmap ------------------------------------------------------ */
+function heat(host, legHost, lado, moeda, rampa) {
+  const ms = meses(), idx = new Map(ms.map((p, i) => [p, i]));
+  const porCat = new Map();
+  for (const t of linhas(lado)) {
+    if (t[C_VAL] >= 0) continue;
+    const i = idx.get(t[C_DATA].slice(0, 7));
+    if (i === undefined) continue;
+    const cat = D.categorias[t[C_CAT]] || "";
+    if (!porCat.has(cat)) porCat.set(cat, new Array(ms.length).fill(0));
+    porCat.get(cat)[i] += -t[C_VAL];
+  }
+  const cats = [...porCat.entries()].sort((a, b) =>
+    b[1].reduce((s, x) => s + x, 0) - a[1].reduce((s, x) => s + x, 0));
+  if (!cats.length) { host.innerHTML = `<p class="empty">Nada no recorte atual.</p>`;
+    legHost.innerHTML = ""; return; }
+  const max = Math.max(...cats.flatMap(c => c[1]));
+  const lw = 128, cw = Math.max(30, Math.min(54, 660 / ms.length)), ch = 25, gap = 2;
+  const girar = cw < 44, topo = girar ? 44 : 24;
+  const W = lw + ms.length * cw + 8, H = topo + cats.length * (ch + gap) + 6;
+  const s = svgBase(host, W, H);
+  ms.forEach((p, i) => {
+    const cx = lw + i * cw + cw / 2;
+    el("text", girar
+      ? { x: cx, y: topo - 8, class: "tick", "text-anchor": "start", transform: `rotate(-45 ${cx} ${topo - 8})` }
+      : { x: cx, y: 15, class: "tick", "text-anchor": "middle" }, s).textContent = mLab(p);
+  });
+  const escala = rampa.map(cv);
+  cats.forEach(([cat, vals], r) => {
+    const y0 = topo + r * (ch + gap);
+    el("text", { x: lw - 11, y: y0 + ch / 2 + 4, class: "axlabel", "text-anchor": "end" }, s)
+      .textContent = rotuloCat(cat);
+    vals.forEach((v, i) => {
+      // Raiz quadrada: sem ela um mês atípico empurra todos os outros para o
+      // primeiro degrau e o quadro inteiro fica liso.
+      const passo = v <= 0 ? -1 : Math.min(escala.length - 1,
+        Math.floor(Math.sqrt(v / max) * escala.length));
+      const c = el("rect", { x: lw + i * cw + 1, y: y0, width: cw - gap, height: ch,
+        rx: 4, fill: passo < 0 ? cv("--wash") : escala[passo] }, s);
+      c.addEventListener("mousemove", ev => mostra(ev,
+        `<div class="tt">${rotuloCat(cat)}</div>` +
+        `<div class="tr"><span>${mLongo(ms[i])}</span><span>${fmtM(v, moeda)}</span></div>`));
+      c.addEventListener("mouseleave", some);
+    });
+  });
+  const corte = k => max * Math.pow((k + 1) / escala.length, 2);
+  legHost.innerHTML = `<span style="color:var(--muted)">menos</span>` +
+    escala.map((c, k) => `<span><i class="swatch" style="background:${c}"></i>${curto(corte(k))}</span>`).join("") +
+    `<span style="color:var(--muted)">mais · ${SIM[moeda]}</span>`;
+}
+
+/* ---------- estabelecimentos --------------------------------------------- */
+/** O mesmo comércio troca de caixa, acento e pontuação ao longo dos meses. Sem
+ *  normalizar, um aluguel recorrente vira dois estabelecimentos no topo. */
+const chaveDesc = d => (d || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+  .toUpperCase().replace(/[^A-Z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
+
+function merchants(host, lado, moeda, cor) {
+  const agr = new Map();
+  for (const t of linhas(lado)) {
+    if (t[C_VAL] >= 0) continue;
+    const k = chaveDesc(t[C_DESC]) || "(SEM DESCRICAO)";
+    const a = agr.get(k) || { v: 0, n: 0, nomes: new Map(), sub: new Set() };
+    a.v += -t[C_VAL]; a.n++;
+    a.nomes.set(t[C_DESC] || "(sem descrição)", (a.nomes.get(t[C_DESC] || "(sem descrição)") || 0) + 1);
+    const sub = D.subcategorias[t[C_SUB]];
+    if (sub) a.sub.add(sub);
+    agr.set(k, a);
+  }
+  const lista = [...agr.values()].sort((a, b) => b.v - a.v).slice(0, 18);
+  if (!lista.length) { host.innerHTML = `<p class="empty">Nada no recorte atual.</p>`; return; }
+  const max = lista[0].v;
+  host.innerHTML = lista.map(a => {
+    const nome = [...a.nomes.entries()].sort((x, y) => y[1] - x[1])[0][0];
+    const sub = [...a.sub].slice(0, 2).join(", ");
+    return `<div class="row" title="${esc(nome)}">` +
+      `<div class="lbl">${esc(nome.length > 30 ? nome.slice(0, 29) + "…" : nome)}` +
+      (sub ? ` <span class="aside">· ${esc(sub)}</span>` : "") + `</div>` +
+      `<div class="track"><div class="fill" style="width:${(a.v / max * 100).toFixed(1)}%;background:${cor}"></div></div>` +
+      `<div class="val"><b>${fmtM(a.v, moeda)}</b> · ${a.n}×</div></div>`;
+  }).join("");
+}
+
+/* ---------- tabela ------------------------------------------------------- */
+function tabela(lado, moeda) {
+  const st = S.tab[lado];
+  const todas = linhas(lado);
+  const chave = t => {
+    switch (st.ord) {
+      case "valor": return t[C_VAL];
+      case "desc": return t[C_DESC].toLowerCase();
+      case "cat": return D.categorias[t[C_CAT]] || "";
+      case "conta": return D.contas[t[C_CONTA]];
+      default: return t[C_DATA];
+    }
+  };
+  const ord = [...todas].sort((a, b) => {
+    const ka = chave(a), kb = chave(b);
+    return ka < kb ? -st.dir : ka > kb ? st.dir : 0;
+  });
+  const pags = Math.max(1, Math.ceil(ord.length / POR_PAG));
+  st.pag = Math.min(st.pag, pags - 1);
+  const fatia = ord.slice(st.pag * POR_PAG, (st.pag + 1) * POR_PAG);
+
+  const cols = [["data", "Data"], ["desc", "Descrição"], ["cat", "Categoria"],
+                ["conta", "Conta"], ["valor", SIM[moeda]]];
+  document.getElementById(`thead-${lado}`).innerHTML = cols.map(([k, t]) =>
+    `<th data-k="${k}" class="${k === "valor" ? "num2" : ""}">${t}` +
+    `${st.ord === k ? (st.dir === 1 ? " ↑" : " ↓") : ""}</th>`).join("");
+  document.getElementById(`thead-${lado}`).querySelectorAll("th").forEach(th =>
+    th.addEventListener("click", () => {
+      if (st.ord === th.dataset.k) st.dir = -st.dir;
+      else { st.ord = th.dataset.k; st.dir = -1; }
+      st.pag = 0; tabela(lado, moeda);
+    }));
+
+  document.getElementById(`tbody-${lado}`).innerHTML = fatia.length ? fatia.map(t => {
+    const cat = D.categorias[t[C_CAT]], sub = D.subcategorias[t[C_SUB]];
+    return `<tr><td class="mono">${t[C_DATA].split("-").reverse().join("/")}</td>` +
+      `<td class="desc">${esc(t[C_DESC]) || "<i style='color:var(--muted)'>sem descrição</i>"}` +
+      (t[C_VIAGEM] ? ` <span class="pill" style="color:var(--br)">viagem BR</span>` : "") + `</td>` +
+      `<td><span class="pill">${esc(rotuloCat(cat))}${sub ? " · " + esc(sub) : ""}</span></td>` +
+      `<td class="mono" style="color:var(--ink-2)">${esc(D.contas[t[C_CONTA]])}</td>` +
+      `<td class="num2 ${t[C_VAL] < 0 ? "neg" : "pos"}">${fmtN(t[C_VAL])}</td></tr>`;
+  }).join("") : `<tr><td colspan="5" class="empty">Nada no recorte atual.</td></tr>`;
+
+  document.getElementById(`tinfo-${lado}`).textContent =
+    `${fmtN(ord.length, 0)} lançamentos · página ${st.pag + 1} de ${pags}`;
+  document.getElementById(`tprev-${lado}`).disabled = st.pag === 0;
+  document.getElementById(`tnext-${lado}`).disabled = st.pag >= pags - 1;
+}
+
+/* ---------- uma aba de país ---------------------------------------------- */
+const PAIS = {
+  es: { nome: "Espanha", moeda: "EUR", cor: "--es", rampa: SEQ_ES,
+        conta: "N26 e MyInvestor", gentilico: "espanhol" },
+  br: { nome: "Brasil", moeda: "BRL", cor: "--br", rampa: SEQ_BR,
+        conta: "Nubank, conta e cartão", gentilico: "brasileiro" }
+};
+
+function esqueletoPais(lado) {
+  const c = PAIS[lado];
+  return `
+  <section>
+    <div class="head"><h2>O ano ${c.gentilico} em números</h2>
+      <p class="lede">Tudo nesta aba está em <b>${SIM[c.moeda]}</b>, sem conversão —
+      é a moeda em que o dinheiro existe, e a única em que o total fecha contra o
+      extrato de ${c.conta}.</p></div>
+    <div class="grid kpis" id="kpis-${lado}"></div>
+  </section>
+  <section>
+    <div class="head"><h2>Entrou, saiu, sobrou</h2></div>
+    <div class="card"><div class="legend" id="leg-fluxo-${lado}"></div>
+      <div class="scroll-x"><div id="c-fluxo-${lado}"></div></div></div>
+  </section>
+  <section>
+    <div class="head"><h2>Para onde o dinheiro vai</h2>
+      <p class="lede">Clique numa categoria para abrir as subcategorias; clique no
+      título para voltar.</p></div>
+    <div class="card"><div id="c-cat-${lado}" class="bars"></div></div>
+  </section>
+  <section>
+    <div class="head"><h2>A mesma coisa ao longo do tempo</h2>
+      <p class="lede">Quanto mais intensa a cor, maior o gasto. A escala é a mesma
+      para o quadro inteiro, então dá para comparar qualquer célula com qualquer outra.</p></div>
+    <div class="card"><div class="scroll-x"><div id="c-heat-${lado}"></div></div>
+      <div class="legend" id="leg-heat-${lado}" style="margin:14px 0 0"></div></div>
+  </section>
+  <section>
+    <div class="head"><h2>Onde mais se gastou</h2>
+      <p class="lede">Os 18 maiores por soma, agrupados ignorando caixa, acento e pontuação.</p></div>
+    <div class="card"><div id="c-merch-${lado}" class="bars"></div></div>
+  </section>
+  <section>
+    <div class="head"><h2>Lançamento a lançamento</h2></div>
+    <div class="card">
+      <div class="tablewrap"><table>
+        <thead><tr id="thead-${lado}"></tr></thead><tbody id="tbody-${lado}"></tbody>
+      </table></div>
+      <div class="pager">
+        <button class="ghost" id="tprev-${lado}">Anterior</button>
+        <span id="tinfo-${lado}"></span>
+        <button class="ghost" id="tnext-${lado}">Próxima</button>
+      </div>
+    </div>
+  </section>`;
+}
+
+function renderPais(lado) {
+  const c = PAIS[lado], cor = cv(c.cor), ms = meses();
+  const puro = linhas(lado, false);
+  let ent = 0, sai = 0;
+  for (const t of puro) { if (t[C_VAL] >= 0) ent += t[C_VAL]; else sai += t[C_VAL]; }
+  const todas = linhas(lado, true);
+  let interna = 0;
+  for (const t of todas) if (NAO_GASTO.has(t[C_CAT])) interna += Math.abs(t[C_VAL]);
+  const maior = [...puro].filter(t => t[C_VAL] < 0).sort((a, b) => a[C_VAL] - b[C_VAL])[0];
+  const nm = ms.length || 1;
+
+  const tiles = [
+    ["Entrou", fmtM(ent, c.moeda), `${fmtM(ent / nm, c.moeda)}/mês`, ""],
+    ["Saiu", fmtM(-sai, c.moeda), `${fmtM(-sai / nm, c.moeda)}/mês`, ""],
+    ["Resultado", fmtM(ent + sai, c.moeda), ent + sai >= 0 ? "sobrou" : "faltou",
+      ent + sai >= 0 ? "pos" : "neg"],
+    ["Movimentação interna", fmtM(interna, c.moeda), "fora dos totais acima", ""],
+    ["Maior saída", maior ? fmtM(-maior[C_VAL], c.moeda) : "—",
+      maior ? `${maior[C_DESC].slice(0, 28)} · ${maior[C_DATA].split("-").reverse().join("/")}` : "", ""]
+  ];
+  document.getElementById(`kpis-${lado}`).innerHTML = tiles.map(([k, v, n, cl]) =>
+    `<div class="tile"><div class="k">${k}</div><div class="v">${v}</div>` +
+    `<div class="n ${cl}">${esc(n)}</div></div>`).join("");
+
+  fluxo(document.getElementById(`c-fluxo-${lado}`),
+        document.getElementById(`leg-fluxo-${lado}`), serieFluxo(lado, false), c.moeda, false);
+  categorias(document.getElementById(`c-cat-${lado}`), lado, c.moeda, cor);
+  heat(document.getElementById(`c-heat-${lado}`), document.getElementById(`leg-heat-${lado}`),
+       lado, c.moeda, c.rampa);
+  merchants(document.getElementById(`c-merch-${lado}`), lado, c.moeda, cor);
+  tabela(lado, c.moeda);
+}
+
+/* ---------- Panorama ----------------------------------------------------- */
+function renderGeral() {
+  const ms = meses();
+  let ent = 0, sai = 0, es = 0, br = 0;
+  for (const t of linhas(null, false)) {
+    const v = paraEur(t[C_VAL], t[C_MOEDA]);
+    if (v >= 0) ent += v; else { sai += v; if (t[C_REG] === 1) br += -v; else es += -v; }
+  }
+  const nm = ms.length || 1;
+  const tiles = [
+    ["Entrou", fmtM(ent, "EUR"), `${fmtM(ent / nm, "EUR")}/mês`, ""],
+    ["Saiu", fmtM(-sai, "EUR"), `${fmtM(-sai / nm, "EUR")}/mês`, ""],
+    ["Resultado", fmtM(ent + sai, "EUR"), ent + sai >= 0 ? "sobrou" : "faltou",
+      ent + sai >= 0 ? "pos" : "neg"],
+    ["Peso do Brasil", `${(es + br) > 0 ? Math.round(br / (es + br) * 100) : 0}%`,
+      "do gasto total, convertido", ""],
+    ["Taxa usada", `${fmtN(S.taxa)} R$/€`,
+      D.cambio && D.cambio.conversoes
+        ? `medida em ${D.cambio.conversoes.length} conversões da Wise`
+        : "premissa, não medição", ""]
+  ];
+  const C = D.cambio;
+  document.getElementById("lede-geral").innerHTML = C && C.conversoes
+    ? `Esta é a única aba que converte, e a taxa não é mais um chute: são ` +
+      `<b>${C.conversoes.length} conversões reais da Wise</b> entre ` +
+      `${C.de.split("-").reverse().join("/")} e ${C.ate.split("-").reverse().join("/")}, ` +
+      `ponderadas por volume. Ela varia de ${fmtN(C.min, 4)} a ${fmtN(C.max, 4)} nesse ` +
+      `período, e vale só para ele — meses anteriores estão convertidos por uma taxa que ` +
+      `ninguém mediu. O campo continua editável.`
+    : `Esta é a única aba que converte. A taxa é uma só para todos os meses, e é premissa: ` +
+      `não há conversão medida no sistema. Mexa nela e veja o quanto a comparação depende disso.`;
+  document.getElementById("geral-kpis").innerHTML = tiles.map(([k, v, n, cl]) =>
+    `<div class="tile"><div class="k">${k}</div><div class="v">${v}</div>` +
+    `<div class="n ${cl}">${n}</div></div>`).join("");
+  split();
+  fluxo(document.getElementById("c-fluxo-g"), document.getElementById("leg-fluxo-g"),
+        serieFluxo(null, true), "EUR", true);
+}
+
+/* ---------- placar do cabeçalho ------------------------------------------ */
+function placar() {
+  const ms = meses(), idx = new Map(ms.map((p, i) => [p, i]));
+  for (const lado of ["es", "br"]) {
+    const c = PAIS[lado];
+    const serie = new Array(ms.length).fill(0);
+    let total = 0, n = 0;
+    for (const t of linhas(lado, false)) {
+      if (t[C_VAL] >= 0) continue;
+      const i = idx.get(t[C_DATA].slice(0, 7));
+      if (i !== undefined) serie[i] += -t[C_VAL];
+      total += -t[C_VAL]; n++;
+    }
+    const host = document.getElementById(`placar-${lado}`);
+    host.innerHTML =
+      `<div class="eyebrow">${c.nome} · ${c.moeda}</div>` +
+      `<div class="big">${fmtM(total, c.moeda)}</div>` +
+      `<div class="sub">${fmtM(total / (ms.length || 1), c.moeda)} por mês · ` +
+      `${fmtN(n, 0)} lançamentos · ${esc(c.conta)}</div>` +
+      `<div class="spark" id="spark-${lado}"></div>`;
+    spark(document.getElementById(`spark-${lado}`), serie, cv(c.cor));
+  }
+}
+
+/* ---------- ponte -------------------------------------------------------- */
+function barrasPonte(host, saiu, entrou, moeda, cor) {
+  const ms = meses();
+  const W = Math.max(300, ms.length * 30), H = 210;
+  const m = { t: 12, r: 8, b: 30, l: 56 };
+  const iw = W - m.l - m.r, ih = H - m.t - m.b;
+  const max = Math.max(1, ...ms.map(p => Math.max(saiu[p] || 0, entrou[p] || 0)));
+  const tk = ticks(max, 3);
+  const y = v => m.t + ih / 2 - (v / tk.topo) * (ih / 2);
+  const s = svgBase(host, W, H);
+  for (const v of tk.lista) {
+    for (const sg of (v === 0 ? [1] : [1, -1])) {
+      const yy = y(v * sg);
+      el("line", { x1: m.l, x2: m.l + iw, y1: yy, y2: yy,
+        class: v === 0 ? "baseline" : "gridline" }, s);
+      el("text", { x: m.l - 8, y: yy + 4, class: "tick", "text-anchor": "end" }, s)
+        .textContent = v === 0 ? "0" : curto(v);
+    }
+  }
+  const passo = iw / ms.length, bw = Math.min(16, passo * 0.6);
+  ms.forEach((p, i) => {
+    const cx = m.l + (i + 0.5) * passo;
+    const vs = saiu[p] || 0, ve = entrou[p] || 0;
+    if (vs > 0) el("rect", { x: cx - bw / 2, y: y(vs), width: bw,
+      height: Math.max(0, (vs / tk.topo) * (ih / 2) - 1), fill: cor, rx: 3 }, s);
+    if (ve > 0) el("rect", { x: cx - bw / 2, y: y(0) + 1, width: bw,
+      height: Math.max(0, (ve / tk.topo) * (ih / 2) - 1), fill: cor, opacity: .42, rx: 3 }, s);
+    const r = el("rect", { x: m.l + i * passo, y: m.t, width: passo, height: ih, class: "hitrect" }, s);
+    r.addEventListener("mousemove", ev => mostra(ev,
+      `<div class="tt">${mLongo(p)}</div>` +
+      `<div class="tr"><span>Saiu desta conta</span><span>${fmtM(vs, moeda)}</span></div>` +
+      `<div class="tr"><span>Entrou nesta conta</span><span>${fmtM(ve, moeda)}</span></div>`));
+    r.addEventListener("mouseleave", some);
+    const cada = Math.ceil(ms.length / 8);
+    const ultimo = i === ms.length - 1;
+    if (ultimo || (i % cada === 0 && ms.length - 1 - i >= cada)) {
+      const fim = ultimo;
+      el("text", { x: fim ? m.l + iw : cx, y: H - 10, class: "tick",
+        "text-anchor": fim ? "end" : "middle" }, s).textContent = mLab(p);
+    }
+  });
+}
+
+/** A série de câmbio realmente praticada, uma linha por conversão da Wise.
+ *  Duas taxas por conversão porque as duas são verdade: a nominal é a cotação
+ *  que a Wise anunciou; a efetiva é o que sobrou depois da tarifa, e é ela que
+ *  converte gasto sem mentir por ~1%. */
+function cambio() {
+  const host = document.getElementById("c-cambio");
+  const C = D.cambio;
+  if (!C || !C.conversoes || !C.conversoes.length) {
+    host.innerHTML = `<p class="empty">Sem extrato da Wise — a taxa segue sendo premissa.</p>`;
+    document.getElementById("lede-cambio").textContent =
+      "Nenhuma conversão medida. Ingira o extrato da Wise para que esta seção deixe de ser um chute.";
+    return;
+  }
+  document.getElementById("lede-cambio").innerHTML =
+    `Cada conversão da Wise, com a cotação anunciada e o que sobrou depois da tarifa. ` +
+    `A ponderada por volume — <b>${fmtN(C.efetiva_ponderada, 4)} R$/€</b> — é o que o ` +
+    `Panorama usa como padrão, e ela vale para a janela de ` +
+    `${C.de.split("-").reverse().join("/")} a ${C.ate.split("-").reverse().join("/")}: ` +
+    `${fmtM(C.volume_eur, "EUR")} debitados viraram ${fmtM(C.volume_brl, "BRL")}.`;
+
+  const max = Math.max(...C.conversoes.map(c => c.taxa));
+  const min = Math.min(...C.conversoes.map(c => c.taxa_efetiva));
+  // Escala do mínimo efetivo ao máximo nominal, com 3% de folga: partir de zero
+  // achataria cinco taxas que variam 3% entre si numa fileira igual.
+  const base = min * 0.97, span = (max - base) || 1;
+  host.innerHTML = C.conversoes.map(c =>
+    `<div class="row" title="tarifa ${fmtM(c.tarifa, c.de)} sobre ${fmtM(c.debitado, c.de)}">` +
+    `<div class="lbl">${c.data.split("-").reverse().join("/")}` +
+    ` <span class="aside">${fmtM(c.debitado, c.de)} → ${fmtM(c.destino, c.para)}</span></div>` +
+    `<div class="track" style="position:relative">` +
+      `<div class="fill" style="width:${((c.taxa - base) / span * 100).toFixed(1)}%;` +
+      `background:var(--br);opacity:.35"></div>` +
+      `<div class="fill" style="position:absolute;top:0;left:0;` +
+      `width:${((c.taxa_efetiva - base) / span * 100).toFixed(1)}%;background:var(--br)"></div>` +
+    `</div>` +
+    `<div class="val"><b>${fmtN(c.taxa_efetiva, 4)}</b> · nominal ${fmtN(c.taxa, 4)}</div></div>`
+  ).join("") +
+  `<div class="legend" style="margin:14px 0 0">` +
+    `<span><i class="swatch" style="background:var(--br)"></i>Efetiva — tarifa descontada</span>` +
+    `<span><i class="swatch" style="background:var(--br);opacity:.35"></i>Nominal — cotação anunciada</span>` +
+  `</div>`;
+}
+
+function renderPonte() {
+  const P = D.ponte, ms = new Set(meses());
+  const corta = obj => Object.fromEntries(Object.entries(obj).filter(([p]) => ms.has(p)));
+  const soma = obj => Object.values(obj).reduce((s, x) => s + x, 0);
+  const esSaiu = corta(P.meses.es_saiu), esEnt = corta(P.meses.es_entrou);
+  const brSaiu = corta(P.meses.br_saiu), brEnt = corta(P.meses.br_entrou);
+
+  document.getElementById("ponte-es").innerHTML =
+    `<div class="eyebrow" style="color:var(--es)">Espanha · euro</div>` +
+    `<div class="big">${fmtM(soma(esSaiu), "EUR")}</div>` +
+    `<div class="sub" style="font-size:12.5px;color:var(--ink-2)">saíram da N26 para outra conta sua</div>` +
+    `<div class="big" style="font-size:20px;margin-top:12px;color:var(--ink-2)">${fmtM(soma(esEnt), "EUR")}</div>` +
+    `<div class="sub" style="font-size:12.5px;color:var(--ink-2)">voltaram para a N26</div>`;
+  document.getElementById("ponte-br").innerHTML =
+    `<div class="eyebrow" style="color:var(--br)">Brasil · real</div>` +
+    `<div class="big">${fmtM(soma(brEnt), "BRL")}</div>` +
+    `<div class="sub" style="font-size:12.5px;color:var(--ink-2)">chegaram no Nubank de outra conta sua</div>` +
+    `<div class="big" style="font-size:20px;margin-top:12px;color:var(--ink-2)">${fmtM(soma(brSaiu), "BRL")}</div>` +
+    `<div class="sub" style="font-size:12.5px;color:var(--ink-2)">saíram do Nubank para outra conta sua</div>`;
+
+  barrasPonte(document.getElementById("c-ponte-es"), esSaiu, esEnt, "EUR", cv("--es"));
+  barrasPonte(document.getElementById("c-ponte-br"), brSaiu, brEnt, "BRL", cv("--br"));
+
+  // Travessia provada: a Wise se identifica na descrição do lado brasileiro. É
+  // o único subconjunto sobre o qual dá para afirmar "isto mudou de país".
+  const wise = (D.ponte.wise || []).filter(x => ms.has(x.data.slice(0, 7)));
+  const wiseBRL = wise.filter(x => x.moeda === "BRL").reduce((s, x) => s + x.valor, 0);
+  document.getElementById("ponte-wise").innerHTML = wise.length
+    ? `<div class="tile" style="border-color:var(--br)">` +
+      `<div class="k">Comprovadamente pela Wise</div>` +
+      `<div class="v">${fmtM(wiseBRL, "BRL")}</div>` +
+      `<div class="n">${wise.length} travessias · ` +
+      `${wise[0].data.split("-").reverse().join("/")} a ` +
+      `${wise[wise.length - 1].data.split("-").reverse().join("/")}</div></div>` +
+      `<div class="tile"><div class="k">O resto</div>` +
+      `<div class="v">${fmtM(soma(brEnt) - wiseBRL, "BRL")}</div>` +
+      `<div class="n">entrou no Nubank de conta sua, sem dizer de onde</div></div>`
+    : `<div class="tile"><div class="k">Comprovadamente pela Wise</div>` +
+      `<div class="v">—</div><div class="n">nenhuma no recorte atual</div></div>`;
+
+  cambio();
+
+  document.getElementById("ponte-notas").innerHTML =
+    `<div class="note"><div><b>“Outra conta sua” não quer dizer “outro país”.</b> ` +
+    `O ledger registra o movimento, não o destino: dos ${fmtM(soma(esSaiu), "EUR")} que saem ` +
+    `da N26, parte vai para o MyInvestor e para o Space de poupança, sem que a descrição diga ` +
+    `qual. Do lado brasileiro é a mesma coisa — os ${fmtM(soma(brSaiu), "BRL")} que saem do ` +
+    `Nubank incluem movimento dentro do próprio Brasil, entre eles um Pix único de ` +
+    `R$ 200.000,00 em agosto de 2025. Por isso os rótulos falam de conta, não de ` +
+    `fronteira.</div></div>` +
+
+    `<div class="note"><div><b>O extrato da Wise começa em abril de 2026, e a N26 tem saída ` +
+    `para conta própria desde fevereiro de 2025.</b> Se houve travessia antes disso, ela não ` +
+    `está aqui — e a taxa acima descreve só a janela medida. O export foi tirado do app; um ` +
+    `export mais longo estende a série sem exigir nada do código.</div></div>` +
+
+    `<div class="note"><div><b>O Space “Brasil” da N26 conta como Espanha.</b> ` +
+    `São euros em conta europeia, gastos em viagem de trabalho ao Brasil — aparecem na aba ` +
+    `Espanha com a etiqueta <i>viagem BR</i> na tabela. Pô-los do lado brasileiro faria ` +
+    `aquela aba somar duas moedas e deixar de fechar contra o extrato do Nubank.</div></div>`;
+
+  const linhasT = [];
+  const push = (chave, sentido, moeda) => (P.itens[chave] || [])
+    .filter(x => ms.has(x.data.slice(0, 7)))
+    .forEach(x => linhasT.push({ ...x, sentido, moeda }));
+  push("es_saiu", "Saiu da N26", "EUR");
+  push("es_entrou", "Entrou na N26", "EUR");
+  push("br_entrou", "Entrou no Nubank", "BRL");
+  push("br_saiu", "Saiu do Nubank", "BRL");
+  linhasT.sort((a, b) => a.data < b.data ? 1 : -1);
+  document.getElementById("ponte-tbody").innerHTML = linhasT.length ? linhasT.map(x =>
+    `<tr><td class="mono">${x.data.split("-").reverse().join("/")}</td>` +
+    `<td><span class="pill" style="color:${x.moeda === "EUR" ? "var(--es)" : "var(--br)"}">${x.sentido}</span></td>` +
+    `<td class="mono" style="color:var(--ink-2)">${esc(x.conta)}</td>` +
+    `<td class="desc">${esc(x.descricao)}` +
+    (x.wise ? ` <span class="pill" style="color:var(--br);border-color:var(--br)">Wise</span>` : "") + `</td>` +
+    `<td class="num2">${fmtM(x.valor, x.moeda)}</td></tr>`).join("")
+    : `<tr><td colspan="5" class="empty">Nenhuma travessia no recorte atual.</td></tr>`;
+}
+
+/* ---------- fontes e ressalvas ------------------------------------------- */
+function renderFontes() {
+  const q = D.qualidade;
+  const semCat = D.tx.filter(t => t[C_CAT] === -1);
+  const vol = Object.entries(q.volume_sem_categoria)
+    .map(([m, v]) => `${SIM[m]} ${fmtN(v)}`).join(" + ");
+  const maiores = [...semCat].sort((a, b) => Math.abs(b[C_VAL]) - Math.abs(a[C_VAL])).slice(0, 4);
+
+  document.getElementById("qualidade").innerHTML =
+    `<div class="note"><div><b>${q.sem_categoria} lançamentos (` +
+    `${Math.round(q.sem_categoria / q.total * 100)}%) não têm categoria</b>, somando ${vol}. ` +
+    `Quase todos por falta de informação, não de regra: o extrato diz “Transferência enviada ` +
+    `pelo Pix” e o nome de quem recebeu, e o nome não diz o que é. Aparecem como ` +
+    `<i>Sem categoria</i> nos gráficos — não estão escondidos, estão sem nome. Os maiores: ` +
+    `${maiores.map(t => `${esc(t[C_DESC].slice(0, 42))} (${SIM[D.moedas[t[C_MOEDA]]]} ${fmtN(Math.abs(t[C_VAL]))})`).join("; ")}.</div></div>` +
+
+    `<div class="note"><div><b>Cada aba de país fecha na própria moeda; só o Panorama ` +
+    `converte.</b> ` + (D.cambio && D.cambio.conversoes
+      ? `A taxa padrão vem de ${D.cambio.conversoes.length} conversões reais da Wise ` +
+        `(${D.cambio.de.split("-").reverse().join("/")} a ` +
+        `${D.cambio.ate.split("-").reverse().join("/")}), ponderadas por volume — mas é ` +
+        `aplicada aos ${D.periodos.length} meses, e os anteriores a essa janela não têm ` +
+        `medição nenhuma. O campo continua editável para você testar o quanto isso importa.`
+      : `A taxa é uma só para os ${D.periodos.length} meses e é premissa declarada, não ` +
+        `medição — por isso fica num campo editável em vez de escondida no código.`) +
+    `</div></div>` +
+
+    `<div class="note"><div><b>Faltam 7 faturas do cartão Nubank</b> — 2024-11-13, 2025-08-13, ` +
+    `2025-11-13, 2026-02-13, 2026-05-13, 2026-06-13 e 2026-07-13. O gasto brasileiro nesses ` +
+    `ciclos está sub-representado, e volta a aparecer quando as faturas forem baixadas no app. ` +
+    `<code>nubank.py cartao verificar</code> lista até que cheguem.</div></div>` +
+
+    `<div class="note"><div><b>O mesmo estabelecimento muda de nome no meio da série.</b> ` +
+    `O aluguel virou <i>MARIA DESAMPARADOS ARGUDO PECHUAN</i> em novembro de 2025, depois de ` +
+    `15 meses como <i>Maria Desamparado Argudo Pechuan</i> — mesma pessoa, mesmo valor, grafia ` +
+    `nova do adquirente. O agrupamento ignora caixa, acento e pontuação, mas uma letra a mais ` +
+    `ainda cria duas linhas. Quando um gasto recorrente sumir da lista, procure quem nasceu ` +
+    `naquele mês.</div></div>` +
+
+    `<div class="note"><div><b>Alguns nomes já chegam corrompidos do banco.</b> ` +
+    `<i>CURENERG?A</i> é <i>CURENERGÍA</i>, e o <code>?</code> está no CSV que a N26 exportou — ` +
+    `não é erro da ingestão nem deste relatório. O original está em <code>_raw/</code> ` +
+    `exatamente como veio.</div></div>`;
+
+  const agr = new Map();
+  for (const t of D.tx) {
+    const c = D.contas[t[C_CONTA]];
+    const a = agr.get(c) || { n: 0, min: "9999", max: "0", moeda: D.moedas[t[C_MOEDA]] };
+    a.n++;
+    if (t[C_DATA] < a.min) a.min = t[C_DATA];
+    if (t[C_DATA] > a.max) a.max = t[C_DATA];
+    agr.set(c, a);
+  }
+  document.getElementById("contas-tbody").innerHTML =
+    [...agr.entries()].sort((a, b) => b[1].n - a[1].n).map(([slug, a], i) => {
+      const meta = D.contas_meta[D.contas.indexOf(slug)] || {};
+      return `<tr><td class="mono">${esc(slug)}</td><td>${esc(meta.banco || "—")}</td>` +
+        `<td><span class="pill" style="color:${a.moeda === "EUR" ? "var(--es)" : "var(--br)"}">${a.moeda}</span></td>` +
+        `<td class="num2">${fmtN(a.n, 0)}</td>` +
+        `<td class="mono" style="color:var(--ink-2)">${a.min.split("-").reverse().join("/")}</td>` +
+        `<td class="mono" style="color:var(--ink-2)">${a.max.split("-").reverse().join("/")}</td></tr>`;
+    }).join("");
+}
+
+/* ---------- orçamento familiar -------------------------------------------
+   Grade no formato da planilha que ele mantém à mão: mês nas colunas, rubrica
+   nas linhas, balanço do ano à direita. Escopo estreito de propósito — a conta
+   **compartilhada**, só em euro, só na Espanha. Nada aqui é convertido.
+
+   **Competência não é data de pagamento.** O salário da Creditas cai no fim do
+   mês N e é transferido para a compartilhada no dia 1 do mês N+1: ele financia
+   N+1, e é nele que a planilha o conta. Bônus e Seguridad Social são exceção e
+   ficam no mês em que caíram — regra dele, e é o que faz a grade bater com a
+   planilha validada de 2025.
+
+   O teto mudou no tempo (3.700 € em 2025, 4.000 € agora), então vem por ano da
+   aba. Comparar 2025 contra o alvo de hoje discordaria do que ele já fechou.
+   ------------------------------------------------------------------------ */
+
+const ORC_SHARE = "n26-compartilhada";
+const ORC_PRINCIPAL = "n26-principal";
+const MES_CURTO = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun",
+                   "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
+
+/** Mês seguinte a "YYYY-MM". */
+function mesMais1(p) {
+  let a = +p.slice(0, 4), m = +p.slice(5, 7) + 1;
+  if (m === 13) { a += 1; m = 1; }
+  return `${a}-${String(m).padStart(2, "0")}`;
+}
+
+/** Mediana de um array de números. */
+function mediana(v) {
+  if (!v.length) return 0;
+  const o = v.slice().sort((a, b) => a - b), i = o.length >> 1;
+  return o.length % 2 ? o[i] : (o[i - 1] + o[i]) / 2;
+}
+
+/** Séries do orçamento, já em competência. Só EUR. */
+function serieOrc() {
+  const iShare = D.contas.indexOf(ORC_SHARE);
+  const iPrinc = D.contas.indexOf(ORC_PRINCIPAL);
+  const iEur = D.moedas.indexOf("EUR");
+  const iSal = D.categorias.indexOf("salario");
+  const iInvest = D.categorias.indexOf("investimento");
+
+  // Primeiro passe: separar salário regular de bônus. O bônus é atípico por
+  // definição, então o corte sai da própria série — 1,5× a mediana. Fixar um
+  // valor absoluto envelheceria junto com o salário.
+  const creditas = [];
+  for (const t of D.tx) {
+    if (t[C_MOEDA] !== iEur || t[C_CAT] !== iSal || t[C_CONTA] !== iPrinc) continue;
+    if (t[C_VAL] <= 0) continue;
+    if (/social security|seguridad/i.test(t[C_DESC])) continue;
+    creditas.push(t[C_VAL]);
+  }
+  const corteBonus = mediana(creditas) * 1.5;
+
+  const S_ = {
+    salario: new Map(), bonus: new Map(), outraRec: new Map(),
+    gasto: new Map(), cat: new Map(), principal: new Map(),
+    saque: new Map(), invest: new Map(), aporte: new Map(),
+  };
+  const soma = (mapa, p, v) => mapa.set(p, (mapa.get(p) || 0) + v);
+
+  for (const t of D.tx) {
+    if (t[C_MOEDA] !== iEur) continue;
+    const pago = t[C_DATA].slice(0, 7);
+    const v = t[C_VAL];
+    const conta = t[C_CONTA];
+
+    /* --- receita ----------------------------------------------------------
+       A competência é pelo DIA, não pela natureza do lançamento: o que cai a
+       partir do dia 25 é o dinheiro do mês seguinte — ele o transfere para a
+       compartilhada no dia 1. Pagamento no meio do mês fica onde caiu.
+       Medido contra a planilha validada de 2025: 10 dos 12 meses batem. */
+    if (v > 0 && t[C_CAT] === iSal && conta === iPrinc) {
+      const dia = +t[C_DATA].slice(8, 10);
+      const comp = dia >= 25 ? mesMais1(pago) : pago;
+      const ss = /social security|seguridad/i.test(t[C_DESC]);
+      if (ss) soma(S_.outraRec, comp, v);
+      else if (v > corteBonus) soma(S_.bonus, comp, v);
+      else soma(S_.salario, comp, v);
+      continue;
+    }
+    if (v > 0 && conta === iShare) soma(S_.aporte, pago, v);
+
+    /* --- investimento ----------------------------------------------------- */
+    // Aporte é saída para investimento. Rendimento entra como positivo e não é
+    // aporte — somá-lo aqui faria a linha oscilar entre os dois sentidos.
+    if (t[C_CAT] === iInvest && conta !== iShare) {
+      if (v < 0) soma(S_.invest, pago, -v);
+      continue;
+    }
+
+    /* --- gasto ------------------------------------------------------------ */
+    if (v >= 0) continue;
+    if (NAO_GASTO.has(t[C_CAT])) continue;
+    const c = D.categorias[t[C_CAT]] || "";
+    if (conta === iShare) {
+      if (c === "saque") { soma(S_.saque, pago, -v); }
+      soma(S_.gasto, pago, -v);
+      if (!S_.cat.has(pago)) S_.cat.set(pago, new Map());
+      S_.cat.get(pago).set(c, (S_.cat.get(pago).get(c) || 0) - v);
+    } else if (conta === iPrinc) {
+      soma(S_.principal, pago, -v);
+    }
+  }
+  return S_;
+}
+
+function renderOrcamento() {
+  const S_ = serieOrc();
+  const ORC = D.orcamento || {};
+  const metas = ORC.metas || {};
+  const anos = [...new Set(D.periodos.map(p => p.slice(0, 4)))].sort();
+  if (!S.orcAno || !anos.includes(S.orcAno)) S.orcAno = anos[anos.length - 1];
+  const ano = S.orcAno;
+  const meses = MES_CURTO.map((_, i) => `${ano}-${String(i + 1).padStart(2, "0")}`);
+  const teto = (ORC.tetos && ORC.tetos[ano] > 0) ? ORC.tetos[ano] : (ORC.teto || 0);
+
+  const g = (mapa, p) => mapa.get(p) || 0;
+  const catDe = (p, c) => (S_.cat.get(p) || new Map()).get(c) || 0;
+  const cats = [...new Set(D.periodos.flatMap(p => [...(S_.cat.get(p) || new Map()).keys()]))]
+    .sort((a, b) => {
+      const sa = D.periodos.reduce((x, p) => x + catDe(p, a), 0);
+      const sb = D.periodos.reduce((x, p) => x + catDe(p, b), 0);
+      return sb - sa;
+    });
+
+  /* --- as linhas, na ordem da planilha ----------------------------------- */
+  const entradas = p => g(S_.salario, p) + g(S_.bonus, p) + g(S_.outraRec, p);
+  const gastoCat = p => cats.reduce((a, c) => a + catDe(p, c), 0);
+  const saidas = p => gastoCat(p) + g(S_.principal, p);
+
+  const linhas = [];
+  const sec = rot => linhas.push({ tipo: "sec", rot });
+  const item = (rot, fn) => linhas.push({ tipo: "item", rot, fn });
+  const sub = (rot, fn) => linhas.push({ tipo: "sub", rot, fn });
+
+  sec("Resumo");
+  item("Entradas", entradas);
+  item("Saídas", saidas);
+  sub("Saldo", p => entradas(p) - saidas(p));
+
+  // A seção existe na planilha dele e fica aqui **vazia de propósito**: os
+  // aportes ao MyInvestor não estão no ledger — a conta não tem extrato
+  // importado, e a transferência da N26 para lá entra como `transferencia`
+  // genérica, indistinguível de movimento entre contas correntes. Sumir com a
+  // linha esconderia a lacuna; mostrá-la zerada a denuncia.
+  const temInvest = D.periodos.some(p => g(S_.invest, p) > 0);
+  if (temInvest) {
+    sec("Investimento");
+    item("Aportes", p => g(S_.invest, p));
+    sub("Total parcial", p => g(S_.invest, p));
+  }
+
+  sec("Entradas totais");
+  item("Creditas", p => g(S_.salario, p));
+  item("Creditas bônus", p => g(S_.bonus, p));
+  item("Seguridad Social", p => g(S_.outraRec, p));
+  sub("Total parcial", entradas);
+
+  sec("Gastos totais");
+  item("Gastos por categoria", gastoCat);
+  item("Outras contas", p => g(S_.principal, p));
+  item("Saque real", p => g(S_.saque, p));
+  sub("Total parcial", saidas);
+
+  sec("Gastos por categoria");
+  for (const c of cats) item(rotuloCat(c), p => catDe(p, c));
+  sub("Total parcial", gastoCat);
+  linhas.push({ tipo: "alvo", rot: "Target", fn: p => (p <= D.gerado_em.slice(0, 7) ? teto : 0) });
+  linhas.push({ tipo: "alvo", rot: "Saldo vs target",
+                fn: p => (p <= D.gerado_em.slice(0, 7) ? teto - gastoCat(p) : 0) });
+
+  sec("Outras contas");
+  item("Conta principal", p => g(S_.principal, p));
+  sub("Total parcial", p => g(S_.principal, p));
+
+  /* --- render ------------------------------------------------------------ */
+  const hoje = D.gerado_em.slice(0, 7);
+  const cel = (v, cls) => {
+    if (!v) return `<td class="v ${cls || ""}">—</td>`;
+    const ruim = cls !== "bal" && v < 0 ? " ruim" : "";
+    return `<td class="v ${cls || ""}${ruim}">${fmtN(v)}</td>`;
+  };
+
+  let h = `<section><div class="head">`
+    + `<h2>Orçamento da casa · ${ano}</h2>`
+    + `<p class="sub">Conta <b>compartilhada</b>, em euro. O salário da Creditas conta no mês que `
+    + `ele financia, não no mês em que caiu — cai no fim de ${MES_CURTO[0]} e é transferido dia 1 `
+    + `de ${MES_CURTO[1]}. Bônus e Seguridad Social ficam no mês do pagamento. `
+    + `Target de ${ano}: <b>${fmtM(teto, "EUR")}</b>/mês.</p></div>`;
+
+  h += `<div class="controls" style="margin-bottom:12px">`
+    + `<span class="lbl-f">ANO</span> <select id="orc-ano">`
+    + anos.map(a => `<option value="${a}"${a === ano ? " selected" : ""}>${a}</option>`).join("")
+    + `</select></div>`;
+
+  h += `<div class="tablewrap"><table class="grade"><thead><tr><th>&nbsp;</th>`
+    + MES_CURTO.map((m, i) => `<th${meses[i] > hoje ? ' style="opacity:.5"' : ""}>${m}</th>`).join("")
+    + `<th class="bal">Balanço</th></tr></thead><tbody>`;
+
+  for (const L of linhas) {
+    if (L.tipo === "sec") {
+      h += `<tr class="sec"><td class="rub">${L.rot}</td>`
+        + MES_CURTO.map(() => `<td></td>`).join("") + `<td class="bal"></td></tr>`;
+      continue;
+    }
+    const vals = meses.map(p => (p > hoje ? 0 : L.fn(p)));
+    const total = vals.reduce((a, b) => a + b, 0);
+    h += `<tr class="${L.tipo}"><td class="rub">${L.rot}</td>`
+      + vals.map(v => cel(v)).join("") + cel(total, "bal") + `</tr>`;
+  }
+  h += `</tbody></table></div>`;
+
+  /* --- leitura ----------------------------------------------------------- */
+  const fechados = meses.filter(p => p < hoje);
+  const gastoAno = fechados.reduce((a, p) => a + gastoCat(p), 0);
+  const tetoAno = teto * fechados.length;
+  const recAno = fechados.reduce((a, p) => a + entradas(p), 0);
+  const saiAno = fechados.reduce((a, p) => a + saidas(p), 0);
+  h += `<div class="grid kpis" style="margin-top:20px">`
+    + [["Entradas", fmtM(recAno, "EUR"), `${fechados.length} meses fechados de ${ano}`],
+       ["Saídas", fmtM(saiAno, "EUR"), "compartilhada mais conta principal"],
+       ["Saldo", fmtM(recAno - saiAno, "EUR"), "o que sobrou para investir",
+        recAno - saiAno < 0 ? "neg" : "pos"],
+       ["Contra o target", fmtM(tetoAno - gastoAno, "EUR"),
+        `${fmtM(teto, "EUR")} × ${fechados.length} contra o gasto real`,
+        tetoAno - gastoAno < 0 ? "neg" : "pos"]]
+      .map(([k, v, n, cl]) => `<div class="tile"><div class="k">${k}</div><div class="v">${v}</div>`
+        + `<div class="n ${cl || ""}">${n}</div></div>`).join("")
+    + `</div>`;
+
+  if (!temInvest) {
+    h += `<div class="card" style="margin-top:14px"><b>Falta a linha de investimento.</b> `
+      + `A planilha que você mantém tem uma seção de aportes ao MyInvestor; o ledger não consegue `
+      + `montá-la, porque a conta MyInvestor não tem extrato importado e a transferência da N26 `
+      + `para lá é indistinguível de movimento entre contas correntes. Enquanto não houver extrato, `
+      + `esse dinheiro aparece só como saída da conta principal.</div>`;
+  }
+  h += `<div class="card" style="margin-top:14px">A grade só conta mês fechado ou em curso — `
+    + `coluna à frente de ${mLongo(hoje)} fica vazia em vez de projetada, porque aqui a pergunta é `
+    + `o que aconteceu. <b>Saque real</b> aparece em Gastos totais e também dentro de `
+    + `<i>Gastos por categoria</i>: é dinheiro que saiu da conta, e some do detalhe se ficar só `
+    + `no agregado.</div>`;
+
+  h += `</section>`;
+  document.getElementById("p-orc").innerHTML = h;
+
+  const sel = document.getElementById("orc-ano");
+  if (sel) sel.addEventListener("change", () => { S.orcAno = sel.value; renderOrcamento(); });
+}
+
+/* ---------- orquestração ------------------------------------------------- */
+function render() {
+  const ms = meses();
+  document.getElementById("nota-filtro").textContent =
+    `${ms.length} ${ms.length === 1 ? "mês" : "meses"} no recorte` +
+    (S.busca ? ` · busca “${S.busca}”` : "") +
+    (S.interna ? " · transferência e investimento incluídos" : "");
+  document.getElementById("wrap-taxa").style.opacity =
+    (S.aba === "geral" || S.aba === "orc") ? "1" : ".45";
+  placar();
+  if (S.aba === "geral") renderGeral();
+  else if (S.aba === "orc") renderOrcamento();
+  else if (S.aba === "es" || S.aba === "br") renderPais(S.aba);
+  else if (S.aba === "ponte") renderPonte();
+  else if (S.aba === "fontes") renderFontes();
+}
+
+function trocaAba(nome) {
+  S.aba = nome;
+  document.querySelectorAll(".tabbar button").forEach(b =>
+    b.setAttribute("aria-selected", String(b.dataset.tab === nome)));
+  document.querySelectorAll(".panel").forEach(p =>
+    p.classList.toggle("on", p.id === `p-${nome}`));
+  render();
+  some();
+}
+
+function init() {
+  document.getElementById("p-es").innerHTML = esqueletoPais("es");
+  document.getElementById("p-br").innerHTML = esqueletoPais("br");
+  for (const lado of ["es", "br"]) {
+    document.getElementById(`tprev-${lado}`).addEventListener("click", () => {
+      S.tab[lado].pag--; tabela(lado, PAIS[lado].moeda);
+    });
+    document.getElementById(`tnext-${lado}`).addEventListener("click", () => {
+      S.tab[lado].pag++; tabela(lado, PAIS[lado].moeda);
+    });
+  }
+
+  const de = document.getElementById("f-de"), ate = document.getElementById("f-ate");
+  D.periodos.forEach(p => {
+    de.insertAdjacentHTML("beforeend", `<option value="${p}">${mLongo(p)}</option>`);
+    ate.insertAdjacentHTML("beforeend", `<option value="${p}">${mLongo(p)}</option>`);
+  });
+  de.value = S.de; ate.value = S.ate;
+  const resetPag = () => { S.tab.es.pag = 0; S.tab.br.pag = 0; S.cat.es = null; S.cat.br = null; };
+  de.addEventListener("change", () => {
+    S.de = de.value;
+    if (S.de > S.ate) { S.ate = S.de; ate.value = S.ate; }
+    resetPag(); render();
+  });
+  ate.addEventListener("change", () => {
+    S.ate = ate.value;
+    if (S.ate < S.de) { S.de = S.ate; de.value = S.de; }
+    resetPag(); render();
+  });
+
+  document.getElementById("f-interna").addEventListener("click", ev => {
+    const b = ev.target.closest("button");
+    if (!b) return;
+    document.querySelectorAll("#f-interna button").forEach(x =>
+      x.setAttribute("aria-pressed", String(x === b)));
+    S.interna = b.dataset.v === "1"; resetPag(); render();
+  });
+
+  const taxa = document.getElementById("f-taxa");
+  taxa.value = S.taxa.toFixed(2);
+  taxa.addEventListener("input", () => {
+    const v = parseFloat(taxa.value);
+    if (v > 0) { S.taxa = v; render(); }
+  });
+
+  let deb;
+  document.getElementById("f-busca").addEventListener("input", ev => {
+    clearTimeout(deb);
+    deb = setTimeout(() => { S.busca = ev.target.value; resetPag(); render(); }, 180);
+  });
+
+  document.getElementById("f-reset").addEventListener("click", () => {
+    S.de = D.periodos[0]; S.ate = D.periodos[D.periodos.length - 1];
+    S.taxa = D.taxa_padrao; S.interna = false; S.busca = "";
+    resetPag();
+    de.value = S.de; ate.value = S.ate; taxa.value = S.taxa.toFixed(2);
+    document.getElementById("f-busca").value = "";
+    document.querySelectorAll("#f-interna button").forEach(b =>
+      b.setAttribute("aria-pressed", String(b.dataset.v === "0")));
+    render();
+  });
+
+  document.querySelectorAll(".tabbar button").forEach(b =>
+    b.addEventListener("click", () => trocaAba(b.dataset.tab)));
+
+  const p0 = D.periodos[0], p1 = D.periodos[D.periodos.length - 1];
+  document.getElementById("eyebrow").textContent =
+    `${mLongo(p0)} — ${mLongo(p1)}`.toUpperCase();
+  document.getElementById("meta").innerHTML =
+    `<span><b>${fmtN(D.qualidade.total, 0)}</b> lançamentos</span>` +
+    `<span><b>${D.periodos.length}</b> meses</span>` +
+    `<span><b>${D.contas.length}</b> contas</span>` +
+    `<span>duas moedas, sem conversão dentro de cada aba</span>`;
+  document.getElementById("rodape").innerHTML =
+    `Gerado em ${D.gerado_em_legivel} a partir da planilha-ledger, por ` +
+    `<code>relatorio_financeiro.py</code>. Todo o dado está embutido neste arquivo; ` +
+    `só as fontes vêm da rede, e sem elas a página cai no tipo do sistema e continua ` +
+    `legível. A prova de cada lançamento vive em <code>_raw/financas/</code>; o ` +
+    `agregado mensal, em <code>memory/pessoal/financas/</code>.`;
+
+  render();
+  addEventListener("resize", () => render());
+}
+
+init();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,25 @@
+#!/bin/bash
+# mcp-cofre — ponto de entrada do servidor MCP do cofre (stdio).
+#
+# O cliente (Cowork, Claude Desktop, Claude Code) lança este arquivo com um
+# PATH mínimo e sem o ambiente do shell de login: nada de `uv` garantido, nada
+# de venv ativo. Por isso tudo aqui é caminho absoluto, derivado da própria
+# localização do script — mover o repositório não quebra o registro.
+#
+# Registro no cliente:
+#   "second-brain": {"command": "<repo>/.claude/scripts/mcp-cofre"}
+#
+# Para depurar à mão (ele fica esperando JSON-RPC no stdin, o que é o certo):
+#   .claude/scripts/mcp-cofre
+set -euo pipefail
+
+AQUI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PY="$AQUI/.venv/bin/python"
+
+# stdout é do protocolo. Qualquer diagnóstico vai para stderr, sempre.
+if [ ! -x "$PY" ]; then
+  echo "venv ausente em $PY — rode: uv sync --project $AQUI" >&2
+  exit 1
+fi
+
+exec "$PY" "$AQUI/mcp_cofre.py" "$@"

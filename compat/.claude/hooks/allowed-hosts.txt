@@ -1,0 +1,20 @@
+# Hosts que o agente pode alcançar por curl/wget (Fase 7.3 do PRD).
+# Uma entrada por linha, casada por SUFIXO de host: `github.com` também libera
+# `api.github.com`. Linha começando com `#` é comentário.
+#
+# Versionado de propósito: a allowlist é o que define o que conta como
+# exfiltração, então ela tem de ser revisável no diff, não escondida no shell.
+github.com
+githubusercontent.com
+creditas.com.br
+creditas.atlassian.net
+atlassian.net
+googleapis.com
+google.com
+anthropic.com
+claude.ai
+slack.com
+notion.so
+pypi.org
+localhost
+127.0.0.1
