@@ -75,7 +75,10 @@ async def session() -> None:
                 check("every instruction says when to use it", not short, str(short))
                 seen = {i["name"] for i in listed}
                 print("  instructions:", ", ".join(sorted(seen)))
-                own, other = ("meeting-notes", "humanizer") if work else ("humanizer", "meeting-notes")
+                own, other = ("meeting-notes", "content-creation") if work else ("content-creation", "meeting-notes")
+                check("shared instructions visible (humanizer, task-management, daily-briefing)", {"humanizer", "task-management", "daily-briefing"} <= seen)
+                check("retired instructions are not served", not ({"create-second-brain-prd", "vault-structure"} & seen))
+                check("descriptions are not cut at 300 characters", any(len(i["when_to_use"]) > 300 for i in listed))
                 check(f"own instruction visible ({own})", own in seen)
                 check(f"other workspace's instruction hidden ({other})", other not in seen)
                 check("instruction_read returns the procedure", len(await call("instruction_read", name=own)) > 500)

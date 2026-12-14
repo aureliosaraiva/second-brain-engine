@@ -41,6 +41,7 @@ import versioning  # noqa: E402
 INSTRUCTIONS = ENGINE / "instructions"
 SKILLS = INSTRUCTIONS / "skills"
 MAX_KB = 256
+MAX_DESCRIPTION = 1500  # long enough for every current procedure; the full text comes from instruction_read
 WORKSPACE_NAMES = {"pessoal": "personal", "trabalho": "work"}
 
 server = MCPServer(
@@ -96,7 +97,7 @@ def _description(skill: str) -> str:
                     break
                 block.append(following.strip())
             value = " ".join(part for part in block if part)
-        return value.strip("\"'")[:300]
+        return value.strip("\"'")[:MAX_DESCRIPTION]
     return ""
 
 

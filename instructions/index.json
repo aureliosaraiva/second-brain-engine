@@ -43,7 +43,8 @@
     },
     "humanizer": {
       "workspaces": [
-        "personal"
+        "personal",
+        "work"
       ]
     },
     "task-management": {
@@ -53,16 +54,10 @@
       ]
     },
     "vault-structure": {
-      "workspaces": [
-        "personal",
-        "work"
-      ]
+      "workspaces": []
     },
     "create-second-brain-prd": {
-      "workspaces": [
-        "personal",
-        "work"
-      ]
+      "workspaces": []
     },
     "daily-briefing": {
       "workspaces": [
@@ -70,5 +65,9 @@
         "work"
       ]
     }
+  },
+  "not_served": {
+    "create-second-brain-prd": "Built the plan for the legacy Second Brain from a requirements file. No use in the MCP model.",
+    "vault-structure": "Tells an agent where to write files in the repository. Agents no longer write files; this becomes an engine rule."
   }
 }
