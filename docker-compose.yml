@@ -14,6 +14,10 @@ services:
     build: .
     image: personal-os-engine
     env_file: ../runtime/personal.env
+    environment:
+      # Teste local: sem token. As portas abaixo só existem em 127.0.0.1.
+      # Remova esta linha para voltar a exigir PERSONAL_OS_TOKEN.
+      PERSONAL_OS_AUTH: "off"
     ports: ["127.0.0.1:8811:8080"]
     volumes:
       - ../second-brain-personal:/vault
@@ -22,6 +26,8 @@ services:
   work:
     image: personal-os-engine
     env_file: ../runtime/work.env
+    environment:
+      PERSONAL_OS_AUTH: "off"
     ports: ["127.0.0.1:8812:8080"]
     volumes:
       - ../second-brain-work:/vault

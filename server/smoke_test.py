@@ -2,6 +2,7 @@
 """Teste de fumaça do servidor MCP: autenticação, ferramentas e limites de acesso.
 
     python server/smoke_test.py http://127.0.0.1:8811 ../runtime/personal.env
+    python server/smoke_test.py http://127.0.0.1:8811 --sem-auth     # servidor com PERSONAL_OS_AUTH=off
 
 Lê o token do arquivo e nunca o imprime. Sai 1 se algum caso falhar.
 """
@@ -17,7 +18,8 @@ from mcp import ClientSession
 from mcp.client.streamable_http import create_mcp_http_client, streamable_http_client
 
 BASE = sys.argv[1].rstrip("/")
-TOKEN = next(l.split("=", 1)[1].strip() for l in open(sys.argv[2]) if l.startswith("PERSONAL_OS_TOKEN="))
+SEM_AUTH = sys.argv[2] == "--sem-auth"
+TOKEN = "" if SEM_AUTH else next(l.split("=", 1)[1].strip() for l in open(sys.argv[2]) if l.startswith("PERSONAL_OS_TOKEN="))
 OK = ERRO = 0
 
 
@@ -43,7 +45,7 @@ def texto(res) -> str:
 
 
 async def sessao() -> None:
-    async with create_mcp_http_client(headers={"Authorization": f"Bearer {TOKEN}"}) as http:
+    async with create_mcp_http_client(headers=None if SEM_AUTH else {"Authorization": f"Bearer {TOKEN}"}) as http:
         async with streamable_http_client(BASE + "/mcp", http_client=http) as fluxos:
             async with ClientSession(fluxos[0], fluxos[1]) as s:
                 await s.initialize()
@@ -82,8 +84,11 @@ async def sessao() -> None:
 def main() -> int:
     print(f"servidor: {BASE}")
     caso("healthz sem token responde 200", status("/healthz", metodo="GET") == 200)
-    caso("/mcp sem token é 401", status("/mcp") == 401)
-    caso("/mcp com token errado é 401", status("/mcp", "errado" * 8) == 401)
+    if SEM_AUTH:
+        print("  (servidor sem autenticação: casos de 401 não se aplicam)")
+    else:
+        caso("/mcp sem token é 401", status("/mcp") == 401)
+        caso("/mcp com token errado é 401", status("/mcp", "errado" * 8) == 401)
     asyncio.run(sessao())
     print(f"ok: {OK}  falhas: {ERRO}")
     return 1 if ERRO else 0

@@ -8,7 +8,7 @@ e por isso vale para qualquer agente.
 
     PERSONAL_OS_TOKEN=<segredo> python server/app.py
 
-Variáveis: PERSONAL_OS_TOKEN (obrigatória), PERSONAL_OS_HOST (0.0.0.0),
+Variáveis: PERSONAL_OS_TOKEN (obrigatória, salvo PERSONAL_OS_AUTH=off em teste local), PERSONAL_OS_HOST (0.0.0.0),
 PERSONAL_OS_PORT (8080), SECOND_BRAIN_ROOT, SECOND_BRAIN_DATA_DIR,
 SECOND_BRAIN_MODELS_DIR.
 """
@@ -151,15 +151,17 @@ def cofre_anotar(titulo: str, conteudo: str, origem: str = "agente") -> str:
 class Portaria:
     """Exige 'Authorization: Bearer <token>' em tudo, menos em /healthz."""
 
-    def __init__(self, app, token: str):
+    def __init__(self, app, token: str | None):
         self.app = app
-        self.token = token.encode()
+        self.token = token.encode() if token else None  # None: sem autenticação (teste local)
 
     async def __call__(self, scope, receive, send):
         if scope["type"] != "http":
             return await self.app(scope, receive, send)
         if scope["path"] == "/healthz":
             return await self._responder(send, 200, b'{"ok":true}')
+        if self.token is None:
+            return await self.app(scope, receive, send)
         cabecalhos = dict(scope.get("headers") or [])
         recebido = cabecalhos.get(b"authorization", b"")
         esperado = b"Bearer " + self.token
@@ -174,14 +176,21 @@ class Portaria:
         await send({"type": "http.response.body", "body": corpo})
 
 
-def criar_app(token: str, host: str = "0.0.0.0"):
+def criar_app(token: str | None, host: str = "0.0.0.0"):
     return Portaria(servidor.streamable_http_app(host=host), token)
 
 
 def main() -> int:
-    token = os.environ.get("PERSONAL_OS_TOKEN", "").strip()
-    if len(token) < 24:
-        print("PERSONAL_OS_TOKEN ausente ou curto (mínimo 24 caracteres): o servidor não sobe sem ele.", file=sys.stderr)
+    # A autenticação só se desliga de propósito, com PERSONAL_OS_AUTH=off: serve
+    # para teste local com a porta publicada apenas em loopback. Nunca em rede.
+    sem_auth = os.environ.get("PERSONAL_OS_AUTH", "").strip().lower() == "off"
+    token: str | None = os.environ.get("PERSONAL_OS_TOKEN", "").strip()
+    if sem_auth:
+        token = None
+        print("AVISO: PERSONAL_OS_AUTH=off — servidor SEM autenticação. Use só com a porta em 127.0.0.1.", file=sys.stderr)
+    elif len(token) < 24:
+        print("PERSONAL_OS_TOKEN ausente ou curto (mínimo 24 caracteres): o servidor não sobe sem ele "
+              "(ou PERSONAL_OS_AUTH=off para teste local).", file=sys.stderr)
         return 2
     raiz = vault_root()
     if not (raiz / "workspace" / "config.env").is_file():
