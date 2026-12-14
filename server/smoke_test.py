@@ -29,6 +29,7 @@ EXPECTED_TOOLS = (
     "meetings_by_day", "runs_missing", "memory_sections", "memory_section",
     "decisions_list", "tasks_board", "note_links", "ingestion_status",
     "document_ingest", "ingestion_pending", "meeting_ingest", "meetings_awaiting_confirmation",
+    "meeting_capture_begin", "meeting_capture_candidates", "meeting_capture_finish",
 )
 
 
@@ -133,9 +134,14 @@ async def session() -> None:
                     cut = f'<page url="https://www.notion.so/{"a" * 32}">' + "must not be stored " * 20
                     check("meeting_ingest refuses a fetch that was cut", "the fetch was cut" in await call("meeting_ingest", **{**meeting, "content": cut}))
                     check("meeting_ingest refuses an unknown source", "unknown source" in await call("meeting_ingest", **{**meeting, "source": "zoom"}))
+                    check("meeting-capture procedure is served", "meeting_capture_begin" in await call("instruction_read", name="meeting-capture"))
+                    check("meeting_capture_begin refuses an unknown source", "unknown source" in await call("meeting_capture_begin", source="zoom"))
+                    check("meeting_capture_finish refuses an unknown source", "unknown source" in await call("meeting_capture_finish", source="zoom"))
                     check("meetings_awaiting_confirmation lists without content", '"awaiting_confirmation"' in waiting and "content" not in json.loads(waiting), waiting[:120])
                 else:
                     check("meeting_ingest does not exist in personal", "belong to the work workspace" in await call("meeting_ingest", **meeting))
+                    check("meeting_capture_begin does not exist in personal", "belong to the work workspace" in await call("meeting_capture_begin", source="gemini"))
+                    check("meeting-capture procedure is hidden in personal", "meeting-capture" not in seen)
                     check("meetings_awaiting_confirmation does not exist in personal", "only in the work workspace" in waiting, waiting[:120])
 
                 meetings = await call("meetings_by_day", date="2026-12-11")

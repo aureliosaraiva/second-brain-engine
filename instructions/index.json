@@ -11,6 +11,11 @@
     "creditas-tone-of-voice": "creditas-tomevoz"
   },
   "skills": {
+    "meeting-capture": {
+      "workspaces": [
+        "work"
+      ]
+    },
     "meeting-notes": {
       "workspaces": [
         "work"

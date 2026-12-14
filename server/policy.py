@@ -48,6 +48,7 @@ WRITE_AREAS: dict[str, tuple[str, ...]] = {
     "capture_create": ("00-Inbox/cowork/",),
     "document_ingest": ("_raw/",),
     "meeting_ingest": ("_raw/reunioes/",),
+    "meeting_capture_finish": ("state/trabalho/ciclo.json", "memory/trabalho/reunioes/indice"),
 }
 
 # Never written by a tool, whatever its area says. The identity document changes
