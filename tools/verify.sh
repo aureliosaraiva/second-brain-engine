@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# Checks the remote server from the outside: health, authentication and the smoke test.
+#
+#   tools/verify.sh [workspace]        # default: personal
+#
+# Reads the endpoint from the infra stack and the token from the Parameter Store.
+# The token is written to a private temporary file and removed on exit; it is
+# never printed.
+set -euo pipefail
+trap 'echo "verify.sh: failed at line $LINENO" >&2' ERR
+cd "$(dirname "$0")/.."
+source tools/common.sh
+
+WORKSPACE="${1:-personal}"
+ENDPOINT="$(output personal_os_endpoints -json | python3 -c "import json,sys; print(json.load(sys.stdin)['$WORKSPACE'])")"
+BASE="${ENDPOINT%/mcp}"
+REGION="$(output personal_os_ecr_repository_url | cut -d. -f4)"
+
+# On a network that inspects TLS, Python needs the gateway's CA (curl uses the system store).
+EXTRA_CA="../runtime/$WORKSPACE/extra-ca.pem"
+if [ -z "${SSL_CERT_FILE:-}" ] && [ -f "$EXTRA_CA" ]; then export SSL_CERT_FILE="$(cd "$(dirname "$EXTRA_CA")" && pwd)/extra-ca.pem"; fi
+
+echo ">> $BASE"
+printf '   waiting for the server '
+for _ in $(seq 1 40); do
+  [ "$(curl -s -o /dev/null -w '%{http_code}' "$BASE/healthz" || true)" = "200" ] && { echo "up"; break; }
+  printf '.'; sleep 5
+done
+[ "$(curl -s -o /dev/null -w '%{http_code}' "$BASE/healthz")" = "200" ] || { echo; echo "the server does not answer /healthz"; exit 1; }
+
+CODE="$(curl -s -o /dev/null -w '%{http_code}' -X POST "$BASE/mcp")"
+[ "$CODE" = "401" ] || { echo "   /mcp without a token answered $CODE, expected 401: authentication is NOT on"; exit 1; }
+echo "   /mcp without a token: 401"
+
+TOKEN_FILE="$(mktemp)"
+trap 'rm -f "$TOKEN_FILE"' EXIT
+chmod 600 "$TOKEN_FILE"
+printf 'PERSONAL_OS_TOKEN=%s\n' "$(aws ssm get-parameter --region "$REGION" --with-decryption \
+  --name "/personal-os/$WORKSPACE/TOKEN" --query Parameter.Value --output text)" > "$TOKEN_FILE"
+
+echo ">> smoke test"
+compat/.claude/scripts/.venv/bin/python server/smoke_test.py "$BASE" "$TOKEN_FILE" | grep -E "FAIL|workspace:|passed:" \
+  || { echo "the smoke test did not run"; exit 1; }

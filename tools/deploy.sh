@@ -11,21 +11,12 @@ set -euo pipefail
 trap 'echo "deploy.sh: failed at line $LINENO" >&2' ERR
 cd "$(dirname "$0")/.."
 
-TERRAFORM_DIR="${TERRAFORM_DIR:-../terraform-awsroot/infra}"
 PLATFORM="${PLATFORM:-linux/arm64}"
-
-# Do not trust PATH for terraform: an old 0.12 binary may come first and it does
-# not know -chdir. Resolve it from inside the Terraform repository, where the
-# version manager reads .tool-versions. Override with TERRAFORM=/path/to/terraform.
-TERRAFORM="${TERRAFORM:-$(cd "$TERRAFORM_DIR" && (mise which terraform 2>/dev/null || asdf which terraform 2>/dev/null || command -v terraform))}"
+source tools/common.sh
 
 [ -z "$(git status --porcelain)" ] || { echo "uncommitted changes: commit first"; exit 1; }
 [ -z "$(git log --oneline '@{u}'..HEAD 2>/dev/null)" ] || { echo "unpushed commits: push first"; exit 1; }
 
-output() {
-  "$TERRAFORM" -chdir="$TERRAFORM_DIR" output -raw "$1" \
-    || { echo "could not read '$1' from $TERRAFORM_DIR with $TERRAFORM (AWS credentials? terraform init?)" >&2; return 1; }
-}
 echo ">> reading stack outputs ($("$TERRAFORM" version | head -1))"
 ECR="${ECR:-}"
 [ -n "$ECR" ] || ECR="$(output personal_os_ecr_repository_url)"
