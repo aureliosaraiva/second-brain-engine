@@ -47,7 +47,9 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from xml.etree import ElementTree as ET
 
-ROOT = Path(__file__).resolve().parents[2]
+from sb_paths import vault_root  # noqa: E402
+
+ROOT = vault_root()
 DADOS = Path(os.environ.get("SECOND_BRAIN_PLANILHA_DIR", ROOT / ".claude" / "data" / "planilha"))
 
 XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"

@@ -31,7 +31,7 @@ sb_mkdirs
 # amanhã vai ler como se fosse o dia.
 export CLAUDE_INVOKED_BY=fechamento
 
-PROMPT="$SB_ROOT/.claude/prompts/fechamento.md"
+PROMPT="$SB_CODE/.claude/prompts/fechamento.md"
 [ -f "$PROMPT" ] || { sb_log "prompt ausente: $PROMPT"; exit 1; }
 command -v claude >/dev/null 2>&1 || { sb_log "claude não está no PATH"; exit 1; }
 

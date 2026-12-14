@@ -42,7 +42,9 @@ import unicodedata
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-RAIZ = Path(__file__).resolve().parents[2]
+from sb_paths import vault_root  # noqa: E402
+
+RAIZ = vault_root()
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 # stdout é o canal do protocolo JSON-RPC. Uma única linha impressa por
@@ -443,7 +445,7 @@ def cofre_anotar(titulo: str, conteudo: str, origem: str = "cowork") -> str:
     # O arquivo já está salvo. O commit é melhor-esforço: se o sync falhar, o
     # registro continua em disco e o próximo ciclo o recolhe. Nunca devolver
     # erro de git como se a anotação tivesse se perdido.
-    sync = RAIZ / ".claude/scripts/sync.sh"
+    sync = Path(__file__).resolve().parent / "sync.sh"
     if os.environ.get("SECOND_BRAIN_MCP_SEM_SYNC"):
         return f"gravado em {rel} (SECOND_BRAIN_MCP_SEM_SYNC: commit pulado)"
     if not sync.is_file():

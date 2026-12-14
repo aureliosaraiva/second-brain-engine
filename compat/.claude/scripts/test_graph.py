@@ -300,6 +300,8 @@ class CLI(unittest.TestCase):
             self.assertIsInstance(d[campo], (int, float))
 
     def test_vocabulario_compacto_so_emite_linha_linkavel(self):
+        if not (graph.ROOT / "memory").is_dir():
+            self.skipTest("sem vault: defina SECOND_BRAIN_ROOT para exercitar o vocabulário real")
         out = subprocess.run(
             [sys.executable, str(SCRIPT), "vocabulario", "--compacto"],
             capture_output=True, text=True, cwd=SCRIPT.parents[2],

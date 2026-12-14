@@ -11,11 +11,21 @@
 # --- Raiz do projeto --------------------------------------------------------
 # ${CLAUDE_PROJECT_DIR} é injetado pelo Claude Code nos hooks. Fora dele
 # (teste manual, worker desanexado), deriva do caminho deste arquivo.
+# Sem o Claude Code, SECOND_BRAIN_ROOT diz onde está o vault quando o código
+# mora em outro repositório (o engine).
 if [ -n "${CLAUDE_PROJECT_DIR:-}" ] && [ -d "${CLAUDE_PROJECT_DIR}" ]; then
   SB_ROOT="$CLAUDE_PROJECT_DIR"
+elif [ -n "${SECOND_BRAIN_ROOT:-}" ] && [ -d "${SECOND_BRAIN_ROOT}" ]; then
+  SB_ROOT="$SECOND_BRAIN_ROOT"
 else
   SB_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 fi
+
+# Código e vault podem morar em repositórios diferentes. SB_CODE é a árvore que
+# contém .claude/{scripts,hooks,prompts,deploy}; SB_ROOT é o vault. Os scripts
+# Python recebem o vault por SECOND_BRAIN_ROOT.
+SB_CODE="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
+export SECOND_BRAIN_ROOT="$SB_ROOT"
 
 SB_MEMORY="$SB_ROOT/memory"
 SB_DATA="$SB_ROOT/.claude/data"

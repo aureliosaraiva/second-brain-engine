@@ -42,7 +42,9 @@ from collections import defaultdict
 from datetime import datetime
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
+from sb_paths import vault_root  # noqa: E402
+
+ROOT = vault_root()
 sys.path.insert(0, str(Path(__file__).resolve().parent / "gsuite"))
 
 # O ID não é segredo — é identificador de documento, e versioná-lo é o que faz

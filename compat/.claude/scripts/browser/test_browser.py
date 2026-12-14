@@ -246,8 +246,10 @@ class Caminhos(unittest.TestCase):
         self.assertIn(".config/second-brain", str(sessao.PERFIL))
 
     def test_root_aponta_para_a_raiz_do_repo(self):
-        self.assertTrue((sessao.ROOT / "CLAUDE.md").exists())
-        self.assertTrue((sessao.ROOT / ".claude" / "scripts").is_dir())
+        # ROOT é o vault (SECOND_BRAIN_ROOT ou, sem ela, a árvore do código).
+        import sb_paths
+        self.assertEqual(sessao.ROOT, sb_paths.vault_root())
+        self.assertTrue((sb_paths.CODE_ROOT / ".claude" / "scripts").is_dir())
 
 
 class CliSemRede(unittest.TestCase):

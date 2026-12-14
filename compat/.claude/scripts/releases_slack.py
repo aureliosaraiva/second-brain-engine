@@ -43,7 +43,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-ROOT = Path(__file__).resolve().parents[2]
+from sb_paths import vault_root  # noqa: E402
+
+ROOT = vault_root()
 CATALOGO = ROOT / "state" / "trabalho" / "releases-canais.json"
 RAW = ROOT / "_raw" / "releases"
 NORM = ROOT / "_normalized" / "releases"

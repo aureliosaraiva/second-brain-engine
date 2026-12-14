@@ -27,7 +27,9 @@ import unicodedata
 from datetime import datetime, timezone
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
+from sb_paths import vault_root  # noqa: E402
+
+ROOT = vault_root()
 RAW = ROOT / "_raw"
 INBOX = RAW / "_inbox"
 MANIFEST = RAW / "manifest.ndjson"

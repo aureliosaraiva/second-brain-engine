@@ -200,7 +200,7 @@ elif [ "$QUICK" -eq 1 ]; then
 elif ! command -v uv >/dev/null 2>&1; then
   warn 'uv ausente, não dá para rodar o CLI'
 else
-  AUTH_OUT="$(cd "$SB_ROOT" && uv run --project .claude/scripts python .claude/scripts/gsuite/cli.py auth status 2>&1)"
+  AUTH_OUT="$(cd "$SB_ROOT" && uv run --project "$SB_CODE"/.claude/scripts python "$SB_CODE"/.claude/scripts/gsuite/cli.py auth status 2>&1)"
   if printf '%s' "$AUTH_OUT" | grep -q 'válido: *sim'; then
     ok "autenticado como $(printf '%s' "$AUTH_OUT" | grep '^conta:' | awk '{print $2}')"
   else
@@ -267,7 +267,7 @@ done
 # Execução que não disparou não deixa linha nenhuma — o laço acima só enxerga a
 # última que rodou. O execucoes.py compara o runs.ndjson com o cron de cada tarefa.
 if command -v python3 >/dev/null 2>&1; then
-  FALTAS="$(python3 "$SB_ROOT/.claude/scripts/execucoes.py" faltas --dias 2 2>&1)"
+  FALTAS="$(python3 "$SB_CODE/.claude/scripts/execucoes.py" faltas --dias 2 2>&1)"
   case $? in
     0) ok "nenhuma execução agendada perdida desde anteontem" ;;
     1) warn "$(printf '%s\n' "$FALTAS" | head -1)"
@@ -302,7 +302,7 @@ done
 # hora única 05 para o fechamento); aqui só se consome o veredito dele, para que
 # a régua não exista em dois lugares.
 TMP_SCHED="$(mktemp)"
-"$SB_ROOT/.claude/deploy/install_agents.sh" status >"$TMP_SCHED" 2>&1 || true
+"$SB_CODE/.claude/deploy/install_agents.sh" status >"$TMP_SCHED" 2>&1 || true
 DESALINHADOS="$(grep -oE 'install_agents\.sh install [a-z]+' "$TMP_SCHED" | awk '{print $NF}' | sort -u)"
 if [ -n "$DESALINHADOS" ]; then
   # Fora de pipe de propósito: `while` atrás de pipe roda em subshell, e ali o
@@ -339,7 +339,7 @@ HOOKS_ESPERADOS='session-start-context.sh pre-compact-flush.sh session-end-flush
 N_HOOKS=0; N_HOOKS_RUIM=0
 for h in $HOOKS_ESPERADOS; do
   N_HOOKS=$((N_HOOKS + 1))
-  P="$SB_ROOT/.claude/hooks/$h"
+  P="$SB_CODE/.claude/hooks/$h"
   if [ ! -f "$P" ]; then fail "hook ausente: $h"; N_HOOKS_RUIM=$((N_HOOKS_RUIM + 1))
   elif [ ! -x "$P" ]; then fail "hook sem bit de execução: $h (chmod +x)"; N_HOOKS_RUIM=$((N_HOOKS_RUIM + 1))
   fi
@@ -382,8 +382,8 @@ else
   # contador que morre com o subshell — o doctor sairia 0 com ✘ na tela.
   # Por isso a saída passa por arquivo temporário, não por pipe.
   TMP_VERIFY="$(mktemp)"
-  if (cd "$SB_ROOT" && uv run --project .claude/scripts python \
-        .claude/scripts/ingest.py verify >"$TMP_VERIFY" 2>&1); then
+  if (cd "$SB_ROOT" && uv run --project "$SB_CODE"/.claude/scripts python \
+        "$SB_CODE"/.claude/scripts/ingest.py verify >"$TMP_VERIFY" 2>&1); then
     ok "$(head -1 "$TMP_VERIFY")"
   else
     while IFS= read -r L; do
@@ -395,8 +395,8 @@ else
   fi
   rm -f "$TMP_VERIFY"
 
-  PEND="$(cd "$SB_ROOT" && uv run --project .claude/scripts python \
-      .claude/scripts/ingest.py status --pendentes 2>/dev/null | head -1)"
+  PEND="$(cd "$SB_ROOT" && uv run --project "$SB_CODE"/.claude/scripts python \
+      "$SB_CODE"/.claude/scripts/ingest.py status --pendentes 2>/dev/null | head -1)"
   case "$PEND" in
     'nada pendente'*) ok 'nada pendente de destilação' ;;
     '') : ;;
@@ -405,7 +405,7 @@ else
 fi
 
 if [ "$QUICK" -eq 0 ]; then
-  LEDGER_INFO="$(cd "$SB_ROOT" && uv run --project .claude/scripts python \
+  LEDGER_INFO="$(cd "$SB_ROOT" && uv run --project "$SB_CODE"/.claude/scripts python \
       .claude/scripts/ledger.py info 2>&1)"
   if printf '%s' "$LEDGER_INFO" | grep -q 'transacoes'; then
     N_TX="$(printf '%s' "$LEDGER_INFO" | grep transacoes | tr -s ' ' | cut -d' ' -f3)"
@@ -425,8 +425,8 @@ secao '13. Grafo do cofre'
 
 # campo_json lê arquivo, não string — o JSON vai para um temporário.
 GRAFO="$SB_TMP/doctor-grafo-$$.json"
-(cd "$SB_ROOT" && uv run --project .claude/scripts python \
-    .claude/scripts/graph.py status --json --sem-historico 2>/dev/null) > "$GRAFO"
+(cd "$SB_ROOT" && uv run --project "$SB_CODE"/.claude/scripts python \
+    "$SB_CODE"/.claude/scripts/graph.py status --json --sem-historico 2>/dev/null) > "$GRAFO"
 if [ ! -s "$GRAFO" ]; then
   warn 'graph.py status não respondeu — sem ele não dá para saber se o cofre está conectando'
 else
@@ -478,8 +478,8 @@ if [ "$QUICK" -eq 1 ]; then
   info 'tarefas não checadas (--quick) — vai à API do GitHub Projects'
 else
   TAREFAS="$SB_TMP/doctor-tarefas-$$.json"
-  (cd "$SB_ROOT" && uv run --project .claude/scripts python \
-      .claude/scripts/tarefas.py doctor --json 2>/dev/null) > "$TAREFAS"
+  (cd "$SB_ROOT" && uv run --project "$SB_CODE"/.claude/scripts python \
+      "$SB_CODE"/.claude/scripts/tarefas.py doctor --json 2>/dev/null) > "$TAREFAS"
   if [ ! -s "$TAREFAS" ]; then
     warn 'tarefas.py doctor não respondeu — token sem escopo `project`? Rode: tarefas.py doctor'
   else
@@ -497,8 +497,8 @@ else
 
   # Vencido é o que o backlog esconde melhor: ninguém abre o board para descobrir.
   VENCIDAS="$SB_TMP/doctor-vencidas-$$.txt"
-  (cd "$SB_ROOT" && uv run --project .claude/scripts python \
-      .claude/scripts/tarefas.py pendente 2>/dev/null) > "$VENCIDAS"
+  (cd "$SB_ROOT" && uv run --project "$SB_CODE"/.claude/scripts python \
+      "$SB_CODE"/.claude/scripts/tarefas.py pendente 2>/dev/null) > "$VENCIDAS"
   if grep -q '^🔴' "$VENCIDAS" 2>/dev/null; then
     warn "$(grep -c '^🔴' "$VENCIDAS") tarefa(s) com prazo vencido — rode: make tarefas-hoje"
   elif [ -s "$VENCIDAS" ] && ! grep -q 'nenhuma tarefa' "$VENCIDAS" 2>/dev/null; then
@@ -521,13 +521,13 @@ secao '15. Fontes de reunião'
 for fonte in notion_reunioes:Notion gemini_notas:Gemini; do
   SCRIPT="${fonte%%:*}"
   ROTULO="${fonte##*:}"
-  if [ ! -f "$SB_ROOT/.claude/scripts/$SCRIPT.py" ]; then
+  if [ ! -f "$SB_CODE/.claude/scripts/$SCRIPT.py" ]; then
     warn "$ROTULO: $SCRIPT.py ausente"
     continue
   fi
   TMP_REU="$(mktemp)"
-  if (cd "$SB_ROOT" && uv run --project .claude/scripts python \
-        ".claude/scripts/$SCRIPT.py" verificar >"$TMP_REU" 2>&1); then
+  if (cd "$SB_ROOT" && uv run --project "$SB_CODE"/.claude/scripts python \
+        "$SB_CODE/.claude/scripts/$SCRIPT.py" verificar >"$TMP_REU" 2>&1); then
     ok "$ROTULO: $(grep -E 'reuni(ã|õ)' "$TMP_REU" | tail -1 | sed -e 's/^ *//' -e 's/^transcrição: //')"
   else
     # `verificar` sai 1 quando alguma das conferências não fecha, e nomeia o que
@@ -588,7 +588,7 @@ fi
 # simplesmente para de crescer e ninguém repara.
 secao '16. Navegador'
 
-BROWSER_CLI="$SB_ROOT/.claude/scripts/browser/cli.py"
+BROWSER_CLI="$SB_CODE/.claude/scripts/browser/cli.py"
 BROWSER_PERFIL="$HOME/.config/second-brain/browser/chrome"
 if [ "${CLAUDE_CODE_REMOTE:-}" = true ]; then
   # Decisão dele (2026-11-22): o coletor de LinkedIn é só local, no Mac.
@@ -602,7 +602,7 @@ else
     fail 'Google Chrome ausente. Rode: brew install --cask google-chrome'
   fi
 
-  if (cd "$SB_ROOT" && uv run --project .claude/scripts python -c 'import playwright' 2>/dev/null); then
+  if (cd "$SB_ROOT" && uv run --project "$SB_CODE"/.claude/scripts python -c 'import playwright' 2>/dev/null); then
     ok "playwright disponível"
   else
     fail "playwright ausente. Rode: uv add --project .claude/scripts 'playwright>=1.56'"
@@ -627,14 +627,14 @@ else
   elif [ "$QUICK" -eq 1 ]; then
     # `status` não vai à rede; quem navega é `verificar`, e é esse que o
     # --quick pula.
-    TMP_BR="$(cd "$SB_ROOT" && uv run --project .claude/scripts python \
+    TMP_BR="$(cd "$SB_ROOT" && uv run --project "$SB_CODE"/.claude/scripts python \
       "$BROWSER_CLI" status --json 2>/dev/null)"
     COM_COOKIE="$(printf '%s' "$TMP_BR" | jq -r '[.plataformas|to_entries[]|select(.value)|.key]|join(", ")' 2>/dev/null)"
     [ -n "$COM_COOKIE" ] && ok "perfil com cookie de: $COM_COOKIE" \
       || warn 'perfil existe, mas sem cookie de nenhuma plataforma conhecida'
   else
     TMP_BR="$(mktemp)"
-    (cd "$SB_ROOT" && uv run --project .claude/scripts python "$BROWSER_CLI" verificar \
+    (cd "$SB_ROOT" && uv run --project "$SB_CODE"/.claude/scripts python "$BROWSER_CLI" verificar \
       >"$TMP_BR" 2>&1)
     while IFS= read -r L; do
       NOME="$(printf '%s' "$L" | sed -e 's/.*[✔✘] *//' -e 's/  *.*//')"

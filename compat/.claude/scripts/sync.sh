@@ -40,7 +40,11 @@
 #   SB_SYNC_REGERAR    0 desliga a regeneração de derivados
 set -uo pipefail
 
-RAIZ="${SB_REPO_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"
+RAIZ="${SB_REPO_DIR:-${SECOND_BRAIN_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}}"
+# Código e vault podem morar em repositórios diferentes: CODIGO é sempre onde
+# este arquivo está; os scripts Python recebem o vault por SECOND_BRAIN_ROOT.
+CODIGO="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+export SECOND_BRAIN_ROOT="$RAIZ"
 REMOTO="${SB_SYNC_REMOTE:-origin}"
 RAMO_AGENDADO="main"
 PERFIL="${SECOND_BRAIN_PROFILE:-trabalho}"
@@ -215,7 +219,7 @@ puxar() {
 regerar_derivados() {
   [ "${SB_SYNC_REGERAR:-1}" = 0 ] && { REGERAR=(); return 0; }
   [ "${#REGERAR[@]}" -eq 0 ] && return 0
-  local f py="uv run -q --project $RAIZ/.claude/scripts python $RAIZ/.claude/scripts"
+  local f py="uv run -q --project $CODIGO python $CODIGO"
   for f in $(printf '%s\n' "${REGERAR[@]}" | sort -u); do
     case "$f" in
       memory/tarefas.md)                      (cd "$RAIZ" && $py/tarefas.py resumo) >/dev/null 2>&1 ;;
@@ -256,8 +260,8 @@ escalar() { # $1 = motivo
   [ -n "$ramo" ] && g rev-parse --verify -q "$REMOTO/$ramo" >/dev/null && g checkout -q -B "$ramo" "$REMOTO/$ramo"
   log "FALHA: $1"
   log "o trabalho foi preservado em $REMOTO/$br; o merge é dele, ou de uma sessão interativa"
-  if [ "${SB_SYNC_TAREFA:-1}" != 0 ] && [ -f "$RAIZ/.claude/scripts/tarefas.py" ]; then
-    (cd "$RAIZ" && uv run -q --project .claude/scripts python .claude/scripts/tarefas.py add \
+  if [ "${SB_SYNC_TAREFA:-1}" != 0 ] && [ -f "$CODIGO/tarefas.py" ]; then
+    (cd "$RAIZ" && uv run -q --project "$CODIGO" python "$CODIGO/tarefas.py" add \
       "Conflito de sync em $br" --area cerebro --tipo tarefa --origem "sync:$br") >/dev/null 2>&1 \
       || log "e a tarefa não pôde ser criada: registre à mão"
   fi
@@ -407,7 +411,7 @@ cmd_finish() {
   # aposentado em 2026-11-22). Toda escrita do tarefas.py deixa uma marca; aqui ele é
   # regerado uma vez, para subir no mesmo commit do trabalho que o mudou.
   if [ -f "$DADOS/state/tarefas-board-sujo" ] && [ "${SB_SYNC_REGERAR:-1}" != 0 ]; then
-    (cd "$RAIZ" && uv run -q --project "$RAIZ/.claude/scripts" python "$RAIZ/.claude/scripts/tarefas.py" resumo) >/dev/null 2>&1 \
+    (cd "$RAIZ" && uv run -q --project "$CODIGO" python "$CODIGO/tarefas.py" resumo) >/dev/null 2>&1 \
       || log "não regenerei memory/tarefas.md; o board ficou defasado até o próximo finish"
   fi
   # Registro da execução agendada (F2): no mesmo commit do trabalho, para que

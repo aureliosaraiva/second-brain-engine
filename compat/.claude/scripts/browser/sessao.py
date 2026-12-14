@@ -34,7 +34,10 @@ from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from sb_paths import vault_root  # noqa: E402
+
+ROOT = vault_root()
 
 # Fora do repositório, pela mesma razão que a credencial do Google mora fora:
 # o que há aqui dentro é sessão autenticada — cookie de LinkedIn vale tanto

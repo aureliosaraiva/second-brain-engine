@@ -35,7 +35,9 @@ from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
+from sb_paths import vault_root  # noqa: E402
+
+ROOT = vault_root()
 DATA = ROOT / ".claude" / "data"
 # Versionado (F2 do plano cloud): em .claude/data/ a série zerava a cada
 # container, e o "delta desde a última medição" nunca tinha a última. As duas

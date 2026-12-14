@@ -30,7 +30,9 @@ from pathlib import Path
 
 import numpy as np
 
-ROOT = Path(__file__).resolve().parents[2]
+from sb_paths import vault_root  # noqa: E402
+
+ROOT = vault_root()
 DIR = ROOT / "state" / "embeddings"
 META = DIR / "meta.json"
 

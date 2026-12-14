@@ -38,7 +38,7 @@ fi
 SYNC_LINHA=""
 case "$STDIN_JSON" in
   *SessionStart*)
-    SYNC_LINHA="$("$SB_ROOT/.claude/scripts/sync.sh" start --hook 2>/dev/null || true)" ;;
+    SYNC_LINHA="$("$SB_CODE/.claude/scripts/sync.sh" start --hook 2>/dev/null || true)" ;;
 esac
 # Índice de busca (2026-11-23): na cloud, `.claude/data/` zera a cada container e o
 # índice some. Reconstruir a partir do cache versionado de embeddings
@@ -46,10 +46,10 @@ esac
 # Só no SessionStart real, só sem índice, só com o venv pronto, e um processo só.
 case "$STDIN_JSON" in
   *SessionStart*)
-    if [ ! -f "$SB_ROOT/.claude/data/memory.db" ] && [ -x "$SB_ROOT/.claude/scripts/.venv/bin/python" ] \
+    if [ ! -f "$SB_ROOT/.claude/data/memory.db" ] && [ -x "$SB_CODE/.claude/scripts/.venv/bin/python" ] \
        && ! pgrep -f "memory_index.py" >/dev/null 2>&1; then
       mkdir -p "$SB_ROOT/.claude/data/logs"
-      ( cd "$SB_ROOT" && nohup .claude/scripts/.venv/bin/python .claude/scripts/memory_index.py --quiet \
+      ( cd "$SB_ROOT" && nohup "$SB_CODE"/.claude/scripts/.venv/bin/python "$SB_CODE"/.claude/scripts/memory_index.py --quiet \
           >>"$SB_ROOT/.claude/data/logs/index.log" 2>&1 & ) >/dev/null 2>&1
       INDICE_LINHA="índice de busca: reconstruindo em segundo plano a partir de state/embeddings/ (~70 s; log em .claude/data/logs/index.log)"
     fi ;;

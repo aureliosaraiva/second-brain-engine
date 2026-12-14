@@ -30,7 +30,9 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-RAIZ = Path(__file__).resolve().parents[2]
+from sb_paths import vault_root  # noqa: E402
+
+RAIZ = vault_root()
 DIR = RAIZ / "state" / "trabalho"
 CFG = DIR / "autoresposta.json"
 ENVIOS = DIR / "autoresposta.ndjson"

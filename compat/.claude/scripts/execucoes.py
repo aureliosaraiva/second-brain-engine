@@ -32,7 +32,9 @@ from zoneinfo import ZoneInfo
 
 MADRID = ZoneInfo("Europe/Madrid")
 BRT = ZoneInfo("America/Sao_Paulo")
-RAIZ = Path(__file__).resolve().parents[2]
+from sb_paths import vault_root  # noqa: E402
+
+RAIZ = vault_root()
 
 # Antes do horário: a sessão às vezes começa um minuto antes do cron declarado.
 ANTES = timedelta(minutes=5)

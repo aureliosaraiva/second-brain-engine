@@ -70,7 +70,7 @@ sb_flush_dispatch() { # $1 = trigger (precompact | sessionend)
   # Desanexado: o hook não pode segurar a sessão esperando o `claude -p`.
   # CLAUDE_INVOKED_BY=flush é o que impede a recursão — a sessão do worker
   # também dispara SessionEnd ao terminar.
-  CLAUDE_INVOKED_BY=flush nohup "$SB_ROOT/.claude/hooks/flush-worker.sh" \
+  CLAUDE_INVOKED_BY=flush nohup "$SB_CODE/.claude/hooks/flush-worker.sh" \
     "$trigger" "$extract" "$session_id" >> "$SB_LOGS/flush.log" 2>&1 &
   disown 2>/dev/null || true
 

@@ -31,7 +31,7 @@ trap cleanup EXIT
 
 [ -f "$EXTRACT" ] || { sb_log "extrato sumiu: $EXTRACT"; exit 0; }
 
-PROMPT_FILE="$SB_ROOT/.claude/prompts/flush.md"
+PROMPT_FILE="$SB_CODE/.claude/prompts/flush.md"
 [ -f "$PROMPT_FILE" ] || { sb_log "prompt ausente: $PROMPT_FILE"; exit 0; }
 
 command -v claude >/dev/null 2>&1 || { sb_log "claude não está no PATH"; exit 0; }
@@ -43,7 +43,7 @@ command -v claude >/dev/null 2>&1 || { sb_log "claude não está no PATH"; exit 
 # não rodar, o flush continua funcionando, só que sem link.
 VOCAB="$SB_TMP/flush-vocab-$(sb_epoch).txt"
 if command -v uv >/dev/null 2>&1; then
-  (cd "$SB_ROOT" && uv run --project .claude/scripts python .claude/scripts/graph.py \
+  (cd "$SB_ROOT" && uv run --project "$SB_CODE"/.claude/scripts python "$SB_CODE"/.claude/scripts/graph.py \
       vocabulario --compacto) > "$VOCAB" 2>>"$SB_LOGS/flush.log" || : > "$VOCAB"
 else
   : > "$VOCAB"

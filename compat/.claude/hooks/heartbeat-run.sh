@@ -21,7 +21,7 @@ sb_mkdirs
 # terminar. Sem o marcador, o flush entra e resume o próprio heartbeat.
 export CLAUDE_INVOKED_BY=heartbeat
 
-PROMPT="$SB_ROOT/.claude/prompts/heartbeat.md"
+PROMPT="$SB_CODE/.claude/prompts/heartbeat.md"
 [ -f "$PROMPT" ] || { sb_log "prompt ausente: $PROMPT"; exit 1; }
 command -v claude >/dev/null 2>&1 || { sb_log "claude não está no PATH"; exit 1; }
 

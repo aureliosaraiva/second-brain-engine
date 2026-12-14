@@ -46,7 +46,9 @@ PROJETO_URL = f"https://github.com/users/{OWNER}/projects/{PROJECT_NUMBER}"
 TZ_CASA = ZoneInfo("Europe/Madrid")
 TZ_TRABALHO = ZoneInfo("America/Sao_Paulo")
 
-RAIZ = Path(__file__).resolve().parents[2]
+from sb_paths import vault_root  # noqa: E402
+
+RAIZ = vault_root()
 ESTADO = RAIZ / ".claude" / "data" / "state"
 CACHE_SCHEMA = ESTADO / "tarefas-schema.json"
 
