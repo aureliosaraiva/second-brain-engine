@@ -4,11 +4,11 @@ SHELL := /bin/bash
 .DEFAULT_GOAL := help
 PY := compat/.claude/scripts/.venv/bin/python
 
-.PHONY: help test deploy verify local plugin plugin-chatgpt
+.PHONY: help test deploy verify local plugin plugin-chatgpt token-rotate token-copy telegram-token deploy-key reload connections disconnect
 
 help: ## Lists the targets
 	@grep -hE '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) \
-		| awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-10s\033[0m %s\n", $$1, $$2}'
+		| awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-15s\033[0m %s\n", $$1, $$2}'
 
 test: ## Runs the server test suites, offline
 	@for suite in server/test_*.py; do printf '%s ' "$$suite"; $(PY) "$$suite" >/dev/null 2>&1 && echo ok || { echo FAILED; exit 1; }; done
@@ -19,6 +19,29 @@ deploy: ## The whole process: tests, build, push to ECR, roll out on the instanc
 
 verify: ## Checks the remote server: health, authentication and the smoke test
 	tools/verify.sh
+
+WS ?= personal
+
+token-rotate: ## New server token for WS, then the instance reloads
+	@tools/remote.sh token-rotate $(WS)
+
+token-copy: ## Server token of WS to the clipboard (for the approval page)
+	@tools/remote.sh token-copy $(WS)
+
+telegram-token: ## Asks for the Telegram bot token of WS, stores it, reloads
+	@tools/remote.sh telegram $(WS)
+
+deploy-key: ## Stores the vault deploy key of WS (KEY=<private key file>), reloads
+	@tools/remote.sh deploy-key "$(KEY)" $(WS)
+
+reload: ## The instance reads the secrets again and recreates the containers
+	@tools/remote.sh reload
+
+connections: ## Clients approved through OAuth on WS
+	@tools/remote.sh connections $(WS)
+
+disconnect: ## Removes one approved client (CLIENT=<client id>)
+	@tools/remote.sh disconnect "$(CLIENT)" $(WS)
 
 plugin: ## Packs the Claude plugin as dist/personal-os.plugin; with ORIGIN=https://<public host> it signs in by OAuth
 	@tools/pack-claude.sh "$(ORIGIN)"
