@@ -20,10 +20,8 @@ deploy: ## The whole process: tests, build, push to ECR, roll out on the instanc
 verify: ## Checks the remote server: health, authentication and the smoke test
 	tools/verify.sh
 
-plugin: ## Packs the Claude plugin as dist/personal-os.plugin (skill + MCP connection)
-	@mkdir -p dist && rm -f dist/personal-os.plugin
-	@cd plugin && zip -qr ../dist/personal-os.plugin . -x "*.DS_Store"
-	@echo dist/personal-os.plugin
+plugin: ## Packs the Claude plugin as dist/personal-os.plugin; with ORIGIN=https://<public host> it signs in by OAuth
+	@tools/pack-claude.sh "$(ORIGIN)"
 
 plugin-chatgpt: ## Packs the ChatGPT plugin into dist/chatgpt (needs ORIGIN=https://<public host>, OAuth on)
 	@tools/pack-chatgpt.sh "$(ORIGIN)"
