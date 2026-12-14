@@ -435,6 +435,12 @@ verifica block-secrets.sh allow "gh auth status"     "$(p_bash 'gh auth status')
 verifica block-secrets.sh allow "auth status gsuite" "$(p_bash 'uv run --project .claude/scripts python .claude/scripts/gsuite/cli.py auth status')"
 verifica block-secrets.sh allow "Read arquivo do cofre" "$(p_file Read "$RAIZ/memory/USER.md")"
 
+# Um vault com workspace/config.env tem perfil fixo, que vence a variável de
+# ambiente. Nele só o bloco do próprio perfil se aplica, e um caso a mais prova
+# que a variável contrária não muda a decisão.
+PERFIL_FIXO="$(sed -nE 's/^[[:space:]]*SECOND_BRAIN_PROFILE[[:space:]]*=[[:space:]]*//p' "$RAIZ/workspace/config.env" 2>/dev/null | tail -1)"
+
+if [ -z "$PERFIL_FIXO" ] || [ "$PERFIL_FIXO" = trabalho ]; then
 # ============================================================================
 titulo "profile-boundary.sh — perfil trabalho"
 # ============================================================================
@@ -447,7 +453,9 @@ verifica profile-boundary.sh allow "Write em memory/trabalho/" "$(p_file Write "
 verifica profile-boundary.sh allow "Write na raiz comum"       "$(p_file Write "memory/MEMORY.md")"
 verifica profile-boundary.sh allow "leitura cruzada por Bash"  "$(p_bash 'cat memory/pessoal/daily/2026-09-14.md')"
 verifica profile-boundary.sh allow "grep cruzado"              "$(p_bash 'grep -rn gasto memory/pessoal/')"
+fi
 
+if [ -z "$PERFIL_FIXO" ] || [ "$PERFIL_FIXO" = pessoal ]; then
 # ============================================================================
 titulo "profile-boundary.sh — perfil pessoal"
 # ============================================================================
@@ -455,6 +463,19 @@ export SECOND_BRAIN_PROFILE=pessoal
 verifica profile-boundary.sh deny  "Write em memory/trabalho/" "$(p_file Write "memory/trabalho/reunioes/x.md")"
 verifica profile-boundary.sh allow "Write em memory/pessoal/"  "$(p_file Write "memory/pessoal/financas/nota.md")"
 verifica profile-boundary.sh allow "Write na raiz comum"       "$(p_file Write "memory/HABITS.md")"
+fi
+
+if [ "$PERFIL_FIXO" = pessoal ]; then
+titulo "profile-boundary.sh — o perfil do vault vence a variável"
+export SECOND_BRAIN_PROFILE=trabalho
+verifica profile-boundary.sh deny  "vault pessoal, variável trabalho: Write em memory/trabalho/" "$(p_file Write "memory/trabalho/reunioes/x.md")"
+verifica profile-boundary.sh allow "vault pessoal, variável trabalho: Write em memory/pessoal/"  "$(p_file Write "memory/pessoal/financas/nota.md")"
+elif [ "$PERFIL_FIXO" = trabalho ]; then
+titulo "profile-boundary.sh — o perfil do vault vence a variável"
+export SECOND_BRAIN_PROFILE=pessoal
+verifica profile-boundary.sh deny  "vault trabalho, variável pessoal: Write em memory/pessoal/"  "$(p_file Write "memory/pessoal/financas/nota.md")"
+verifica profile-boundary.sh allow "vault trabalho, variável pessoal: Write em memory/trabalho/" "$(p_file Write "memory/trabalho/reunioes/x.md")"
+fi
 export SECOND_BRAIN_PROFILE=trabalho
 
 # ============================================================================
