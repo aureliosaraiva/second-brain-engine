@@ -47,6 +47,26 @@ import policy  # noqa: E402
 import uploads  # noqa: E402
 import versioning  # noqa: E402
 
+def _trust_extra_ca() -> None:
+    """Trust one more certificate authority, on top of the system ones.
+
+    On a network that inspects TLS (a corporate gateway), outbound HTTPS from the
+    container fails unless the gateway's CA is trusted. When the file exists, a
+    combined bundle is written once and SSL_CERT_FILE points to it, for this
+    process and the CLIs it runs. Verification is never turned off.
+    """
+    extra = Path(os.environ.get("PERSONAL_OS_EXTRA_CA", "/runtime/extra-ca.pem"))
+    system = Path("/etc/ssl/certs/ca-certificates.crt")
+    if not extra.is_file() or not system.is_file():
+        return
+    import tempfile
+    bundle = Path(tempfile.gettempdir()) / "personal-os-ca-bundle.pem"
+    bundle.write_text(system.read_text() + "\n" + extra.read_text())
+    os.environ["SSL_CERT_FILE"] = str(bundle)
+
+
+_trust_extra_ca()
+
 INSTRUCTIONS = ENGINE / "instructions"
 SKILLS = INSTRUCTIONS / "skills"
 MAX_KB = 256

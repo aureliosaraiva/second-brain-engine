@@ -210,7 +210,9 @@ def notify_owner(text: str, title: str = "", silent: bool = True) -> str:
         return "sent to the owner's chat."
     if code == 3:
         return "refused: notifications are not configured: no chat is linked to the bot."
-    return "failed: the message was not sent (network or API error)."
+    # The legacy script strips the token from every error line before printing it.
+    reason = " ".join((output.splitlines() or [""])[-1].split())[:200]
+    return f"failed: the message was not sent ({reason or 'network or API error'})."
 
 
 # ---------------------------------------------------------------------------
