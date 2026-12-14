@@ -56,6 +56,10 @@ def chave(texto: str) -> bytes:
 
 
 def pode_gravar() -> bool:
+    # Vault montado somente leitura (o servidor MCP): reaproveita o cache e não
+    # grava. Os vetores novos ficam só no índice local.
+    if not os.access(DIR if DIR.exists() else DIR.parent, os.W_OK):
+        return False
     return profile() == "trabalho"
 
 

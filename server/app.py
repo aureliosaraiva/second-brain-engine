@@ -48,7 +48,10 @@ def _visiveis() -> list[str]:
 
 
 def _descricao(nome: str) -> str:
-    texto = (SKILLS / nome / "SKILL.md").read_text(encoding="utf-8", errors="replace")
+    try:
+        texto = (SKILLS / nome / "SKILL.md").read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return ""
     if texto.startswith("---"):
         for linha in texto.split("---", 2)[1].splitlines():
             if linha.strip().startswith("description:"):

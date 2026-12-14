@@ -12,6 +12,8 @@ COPY compat/.claude/scripts/pyproject.toml compat/.claude/scripts/uv.lock compat
 RUN uv sync --frozen --no-dev --project compat/.claude/scripts
 
 COPY . /engine
+# Arquivos copiados com modo restrito no host precisam ser legíveis pelo usuário do serviço.
+RUN chmod -R a+rX /engine
 
 # O vault e os dados locais chegam por volume; nada de dado mora na imagem.
 ENV SECOND_BRAIN_ROOT=/vault \
