@@ -30,7 +30,7 @@ from pathlib import Path
 
 import numpy as np
 
-from sb_paths import vault_root  # noqa: E402
+from sb_paths import profile, vault_root  # noqa: E402
 
 ROOT = vault_root()
 DIR = ROOT / "state" / "embeddings"
@@ -56,7 +56,7 @@ def chave(texto: str) -> bytes:
 
 
 def pode_gravar() -> bool:
-    return os.environ.get("SECOND_BRAIN_PROFILE", "trabalho") == "trabalho"
+    return profile() == "trabalho"
 
 
 class Cache:

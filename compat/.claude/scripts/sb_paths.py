@@ -50,11 +50,47 @@ def setting(name: str, default: str = "") -> str:
     return valor or default
 
 
+def _vault_do_cwd() -> Path | None:
+    """O vault que contém o diretório atual, reconhecido por `workspace/config.env`."""
+    try:
+        aqui = Path.cwd().resolve()
+    except OSError:
+        return None
+    for pasta in (aqui, *aqui.parents):
+        if (pasta / CONFIG_REL).is_file():
+            return pasta
+    return None
+
+
+def profile() -> str:
+    """Perfil do workspace: `trabalho` ou `pessoal`.
+
+    Um vault com `workspace/config.env` é de um perfil só, e o arquivo vence a
+    variável de ambiente: abrir o vault pessoal numa sessão configurada para
+    trabalho não pode fazê-lo escrever como trabalho. Sem o arquivo (o vault
+    legado, com os dois perfis), vale `SECOND_BRAIN_PROFILE`.
+    """
+    arquivo = vault_root() / CONFIG_REL
+    valor = ""
+    if arquivo.is_file():
+        for linha in arquivo.read_text(encoding="utf-8").splitlines():
+            k, sep, v = linha.strip().partition("=")
+            if sep and k.strip() == ENV_PREFIX + "PROFILE":
+                valor = v.strip().strip("\"'")
+    valor = valor or os.environ.get(ENV_PREFIX + "PROFILE", "").strip()
+    return valor if valor in ("trabalho", "pessoal") else "trabalho"
+
+
 def vault_root() -> Path:
-    """Raiz do vault deste processo."""
+    """Raiz do vault deste processo.
+
+    Ordem: `SECOND_BRAIN_ROOT`; o vault que contém o diretório atual (é o caso
+    de um comando rodado de dentro do vault, com o código em outro repositório);
+    por fim a árvore do código, que é o comportamento legado.
+    """
     bruto = os.environ.get(ENV_ROOT, "").strip()
     if not bruto:
-        return CODE_ROOT
+        return _vault_do_cwd() or CODE_ROOT
     raiz = Path(bruto).expanduser().resolve()
     if not raiz.is_dir():
         raise SystemExit(f"{ENV_ROOT} aponta para um diretório que não existe: {raiz}")

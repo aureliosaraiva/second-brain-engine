@@ -458,7 +458,9 @@ def main() -> int:
         print("--alpha precisa estar entre 0 e 1", file=sys.stderr)
         return 2
 
-    profile = args.profile or os.environ.get("SECOND_BRAIN_PROFILE", "trabalho")
+    from sb_paths import profile as _perfil_ws
+
+    profile = args.profile or _perfil_ws()
     if profile not in PROFILES:
         profile = "trabalho"
     prefixes = [normalize_prefix(p) for p in args.path_prefix]

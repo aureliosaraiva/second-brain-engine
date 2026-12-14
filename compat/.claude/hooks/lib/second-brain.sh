@@ -54,7 +54,14 @@ SB_TMP="$SB_DATA/tmp"
 # Deliberadamente NÃO definido no settings.json do projeto: settings de projeto
 # têm precedência sobre os do usuário e anulariam o marcador do perfil pessoal.
 # Sem marcador, assume `trabalho` — o perfil primário desta máquina.
-SB_PROFILE="${SECOND_BRAIN_PROFILE:-trabalho}"
+# Um vault com workspace/config.env é de um perfil só, e o arquivo vence a
+# variável: abrir o vault pessoal numa sessão configurada para trabalho não pode
+# fazê-lo escrever como trabalho. Sem o arquivo (vault legado), vale a variável.
+SB_PROFILE=""
+if [ -f "$SB_ROOT/workspace/config.env" ]; then
+  SB_PROFILE="$(SECOND_BRAIN_PROFILE='' sb_setting PROFILE)"
+fi
+SB_PROFILE="${SB_PROFILE:-${SECOND_BRAIN_PROFILE:-trabalho}}"
 case "$SB_PROFILE" in
   trabalho|pessoal) ;;
   *) SB_PROFILE="trabalho" ;;

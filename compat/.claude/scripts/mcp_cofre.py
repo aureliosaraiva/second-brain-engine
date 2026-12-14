@@ -42,7 +42,7 @@ import unicodedata
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from sb_paths import vault_root  # noqa: E402
+from sb_paths import profile as _perfil_ws, vault_root  # noqa: E402
 
 RAIZ = vault_root()
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -315,7 +315,7 @@ def cofre_buscar(
             embedder,
             consulta,
             limit=limite,
-            profile=os.environ.get("SECOND_BRAIN_PROFILE", "trabalho"),
+            profile=_perfil_ws(),
             prefixes=prefixos,
             cross_profiles=True,
             alpha=ms.DEFAULT_ALPHA,
