@@ -4,7 +4,7 @@ SHELL := /bin/bash
 .DEFAULT_GOAL := help
 PY := compat/.claude/scripts/.venv/bin/python
 
-.PHONY: help test deploy verify local
+.PHONY: help test deploy verify local plugin
 
 help: ## Lists the targets
 	@grep -hE '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) \
@@ -19,6 +19,11 @@ deploy: ## The whole process: tests, build, push to ECR, roll out on the instanc
 
 verify: ## Checks the remote server: health, authentication and the smoke test
 	tools/verify.sh
+
+plugin: ## Packs the Claude plugin as dist/personal-os.plugin (skill + MCP connection)
+	@mkdir -p dist && rm -f dist/personal-os.plugin
+	@cd plugin && zip -qr ../dist/personal-os.plugin . -x "*.DS_Store"
+	@echo dist/personal-os.plugin
 
 local: ## Rebuilds and restarts the local containers
 	git rev-parse --short HEAD > VERSION
