@@ -35,7 +35,7 @@ docker-compose up -d
 compat/.claude/scripts/.venv/bin/python server/smoke_test.py http://127.0.0.1:8811 ../runtime/personal.env
 ```
 
-Pessoal em `127.0.0.1:8811`, trabalho em `127.0.0.1:8812`, caminho `/mcp`. Nesta fase os vaults entram somente leitura.
+Pessoal em `127.0.0.1:8811`, trabalho em `127.0.0.1:8812`, caminho `/mcp`. O engine é o único escritor dos vaults: cada operação que grava vira um commit feito por ele (`server/versionar.py`). O push fica desligado até `PERSONAL_OS_PUSH=1` e uma credencial de escrita no remoto. `server/write_test.py` exercita a gravação e deve rodar sempre contra um clone descartável.
 
 ## Testes
 

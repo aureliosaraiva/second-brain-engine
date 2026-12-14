@@ -2,7 +2,9 @@
 #   docker build -t personal-os-engine .
 FROM python:3.12-slim
 
-RUN pip install --no-cache-dir uv==0.11.6
+RUN pip install --no-cache-dir uv==0.11.6 \
+ && apt-get update && apt-get install -y --no-install-recommends git && rm -rf /var/lib/apt/lists/* \
+ && git config --system --add safe.directory /vault
 
 WORKDIR /engine
 ENV UV_LINK_MODE=copy UV_COMPILE_BYTECODE=1 UV_PYTHON_DOWNLOADS=never

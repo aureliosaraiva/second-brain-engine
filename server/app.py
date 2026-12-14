@@ -17,6 +17,7 @@ from __future__ import annotations
 import hmac
 import json
 import os
+import subprocess
 import sys
 from pathlib import Path
 
@@ -28,6 +29,8 @@ os.environ.setdefault("SECOND_BRAIN_MCP_SEM_SYNC", "1")
 
 import mcp_cofre  # noqa: E402
 from sb_paths import data_dir, profile, vault_root  # noqa: E402
+
+import versionar  # noqa: E402
 
 servidor = mcp_cofre.servidor
 INSTRUCOES = ENGINE / "instructions"
@@ -113,6 +116,36 @@ def instrucao_ler(nome: str, arquivo: str = "SKILL.md") -> str:
         return f"'{arquivo}' não existe em {nome}. Arquivos: {', '.join(outros[:40])}"
     dados = alvo.read_bytes()[: LIMITE_KB * 1024]
     return dados.decode("utf-8", errors="replace")
+
+
+# A captura do legado gravava e chamava o sync.sh. Aqui quem versiona é o engine:
+# a ferramenta original é substituída por uma que grava e faz o commit.
+servidor.remove_tool("cofre_anotar")
+
+
+@servidor.tool(
+    description=(
+        "Registra o que foi aprendido ou decidido nesta sessão na caixa de "
+        "entrada do workspace. Cria sempre um arquivo novo, nunca edita nota "
+        "existente, e o engine faz o commit. Use ao fim de uma sessão que "
+        "produziu algo que deve durar."
+    )
+)
+def cofre_anotar(titulo: str, conteudo: str, origem: str = "agente") -> str:
+    raiz = vault_root()
+    if not os.access(raiz, os.W_OK):
+        return "recusado: este servidor atende o workspace somente para leitura."
+    resposta = mcp_cofre.cofre_anotar(titulo, conteudo, origem)
+    if not resposta.startswith("gravado em "):
+        return resposta
+    rel = resposta[len("gravado em "):].split(" ", 1)[0]
+    if not versionar.versionavel(raiz):
+        return f"gravado em {rel} (vault sem Git: sem commit)"
+    try:
+        commit = versionar.registrar(raiz, [rel], f"chore(inbox): capture note from {mcp_cofre.slug(origem) or 'agente'}")
+    except (RuntimeError, OSError, subprocess.SubprocessError) as erro:
+        return f"gravado em {rel}, mas o commit falhou ({erro}). O arquivo está salvo."
+    return f"gravado em {rel}, commit {commit}; {versionar.enviar(raiz)}."
 
 
 class Portaria:

@@ -7,7 +7,8 @@
 #   ../runtime/<workspace>/{data,models}             índice e modelo (fora do Git)
 #   ../runtime/<workspace>.env                       PERSONAL_OS_TOKEN=<segredo>
 #
-# Os vaults entram somente leitura nesta fase: o servidor consulta, não grava.
+# Os vaults entram com escrita: o engine é o único escritor e faz o commit de
+# cada operação. O push fica desligado até PERSONAL_OS_PUSH=1 e uma credencial.
 services:
   personal:
     build: .
@@ -15,7 +16,7 @@ services:
     env_file: ../runtime/personal.env
     ports: ["127.0.0.1:8811:8080"]
     volumes:
-      - ../second-brain-personal:/vault:ro
+      - ../second-brain-personal:/vault
       - ../runtime/personal:/runtime
     restart: unless-stopped
   work:
@@ -23,6 +24,6 @@ services:
     env_file: ../runtime/work.env
     ports: ["127.0.0.1:8812:8080"]
     volumes:
-      - ../second-brain-work:/vault:ro
+      - ../second-brain-work:/vault
       - ../runtime/work:/runtime
     restart: unless-stopped

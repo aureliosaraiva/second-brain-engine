@@ -439,7 +439,17 @@ def cofre_anotar(titulo: str, conteudo: str, origem: str = "cowork") -> str:
         f"_Capturado às {fuso_duplo(agora_)}, em {agora_:%Y-%m-%d}._\n\n"
         f"{conteudo.strip()}\n"
     )
-    destino.write_text(corpo, encoding="utf-8")
+    # Criação exclusiva: duas capturas com o mesmo título no mesmo minuto não se
+    # sobrescrevem; a segunda ganha um sufixo.
+    for tentativa in range(1, 100):
+        try:
+            with open(destino, "x", encoding="utf-8") as fh:
+                fh.write(corpo)
+            break
+        except FileExistsError:
+            destino = destino_dir / f"{nome[:-3]}-{tentativa + 1}.md"
+    else:
+        return "recusado: capturas demais com o mesmo título neste minuto"
     rel = destino.relative_to(RAIZ).as_posix()
 
     # O arquivo já está salvo. O commit é melhor-esforço: se o sync falhar, o
