@@ -372,6 +372,32 @@ def create_app(token: str | None, host: str = "0.0.0.0"):
     return BearerAuth(server.streamable_http_app(host=host), token)
 
 
+def _refresh_index(root=None) -> None:
+    """Rebuild or update the search index in the background, so a call never waits for it."""
+    import threading
+
+    def run() -> None:
+        env = dict(os.environ)
+        models = Path(env.get("SECOND_BRAIN_MODELS_DIR", ""))
+        if not (models.is_dir() and any(models.iterdir())):
+            env["HF_HUB_OFFLINE"] = "0"  # first start on a new machine: the embeddings model has to be downloaded once
+        full = not (data_dir() / "memory.db").is_file()
+        command = [sys.executable, str(ENGINE / "compat" / ".claude" / "scripts" / "memory_index.py"), "--quiet"]
+        proc = subprocess.run(command + ([] if full else ["--incremental"]), cwd=vault_root(), env=env, capture_output=True, text=True)
+        print(f"personal-os index: {'built' if full else 'refreshed'} (exit {proc.returncode}) {(proc.stdout or proc.stderr).strip().splitlines()[-1:] or ''}", file=sys.stderr)
+
+    threading.Thread(target=run, name="index", daemon=True).start()
+
+
+def _prepare(root: Path) -> None:
+    """At start: take what is on the remote, and make sure there is a search index."""
+    versioning.on_update.append(_refresh_index)
+    state = versioning.sync(root)
+    print(f"personal-os sync at start: {state}", file=sys.stderr)
+    if state != "updated" and not (data_dir() / "memory.db").is_file():
+        _refresh_index()
+
+
 def main() -> int:
     # Authentication is only turned off on purpose, with PERSONAL_OS_AUTH=off: for
     # local testing with the port published on loopback only. Never on a network.
@@ -388,6 +414,7 @@ def main() -> int:
     if not (root / "workspace" / "config.env").is_file():
         print(f"{root} is not a vault (workspace/config.env is missing).", file=sys.stderr)
         return 2
+    _prepare(root)
     import uvicorn
 
     host = os.environ.get("PERSONAL_OS_HOST", "0.0.0.0")

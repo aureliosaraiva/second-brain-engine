@@ -21,6 +21,7 @@ from sb_paths import data_dir
 
 MAX_BYTES = 25 * 1024 * 1024
 KEEP_SECONDS = 24 * 3600  # an upload no tool consumed is dropped after a day
+MAX_STORED = 200 * 1024 * 1024  # total waiting to be consumed
 NAME = re.compile(r"^[\w][\w .,()€\-À-ÿ]{0,150}\.[A-Za-z0-9]{1,8}$")
 ID = re.compile(r"^[0-9a-f]{32}$")
 
@@ -40,6 +41,9 @@ def save(name: str, data: bytes) -> dict:
         for old in _folder().iterdir():
             if old.is_dir() and time.time() - old.stat().st_mtime > KEEP_SECONDS:
                 shutil.rmtree(old, ignore_errors=True)
+    stored = sum(f.stat().st_size for f in _folder().rglob("*") if f.is_file()) if _folder().is_dir() else 0
+    if stored + len(data) > MAX_STORED:
+        raise policy.PolicyError("too many uploads are waiting to be used; use or wait for them to expire.")
     upload_id = uuid.uuid4().hex
     folder = _folder() / upload_id
     folder.mkdir(parents=True)

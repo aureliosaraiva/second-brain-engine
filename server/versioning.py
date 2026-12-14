@@ -10,6 +10,7 @@ import os
 import subprocess
 import tempfile
 import threading
+import time
 from pathlib import Path
 
 AUTHOR_NAME = "Personal OS Engine"
@@ -77,6 +78,68 @@ def changed_paths(root: Path, paths: list[str]) -> list[str]:
     """Files under the given paths that differ from HEAD or are untracked."""
     out = _git(root, "status", "--porcelain", "-z", "--untracked-files=all", "--", *paths).stdout
     return sorted(entry[3:] for entry in out.split("\0") if len(entry) > 3)
+
+
+def _remote_args(root: Path) -> list[str] | None:
+    """Extra git arguments to reach 'origin', or None when it cannot be reached (no remote, no key)."""
+    remote = _git(root, "remote", "get-url", "origin").stdout.strip()
+    if not remote:
+        return None
+    if remote.startswith(("git@", "ssh://")):
+        command = _ssh_command()
+        return None if command is None else ["-c", f"core.sshCommand={command}"]
+    return []
+
+
+# Called with the vault root after a sync brought new commits in (the server refreshes the search index).
+on_update: list = []
+_last_sync: dict[str, float] = {}
+
+
+def sync(root: Path, max_age: float = 0) -> str:
+    """Bring the vault up to date with its remote, fast-forward only.
+
+    The engine is the single writer, so the remote normally only has what the
+    engine pushed. When someone else pushed (the owner editing a note), the
+    engine takes it before writing; it never merges and never rebases. Returns
+    'disabled', 'fresh', 'up to date', 'updated', 'ahead' (local commits were
+    pushed), 'unreachable: ...' or 'diverged: ...'.
+    """
+    if os.environ.get("PERSONAL_OS_PUSH", "").strip() != "1" or not is_versionable(root):
+        return "disabled"
+    key = str(root)
+    if max_age and time.monotonic() - _last_sync.get(key, -1e9) < max_age:
+        return "fresh"
+    extra = _remote_args(root)
+    if extra is None:
+        return "disabled"
+    with _LOCK:
+        fetched = _git(root, *extra, "fetch", "--quiet", "origin", timeout=120)
+        if fetched.returncode != 0:
+            return f"unreachable: {(fetched.stderr or fetched.stdout).strip()[-160:]}"
+        _last_sync[key] = time.monotonic()
+        branch = _git(root, "rev-parse", "--abbrev-ref", "HEAD").stdout.strip()
+        upstream = f"origin/{branch}"
+        if _git(root, "rev-parse", "--verify", "--quiet", upstream).returncode != 0:
+            return "up to date"  # nothing on the remote yet
+        behind = _git(root, "rev-list", "--count", f"HEAD..{upstream}").stdout.strip() or "0"
+        ahead = _git(root, "rev-list", "--count", f"{upstream}..HEAD").stdout.strip() or "0"
+        if behind == "0":
+            if ahead != "0":
+                _git(root, *extra, "push", "origin", "HEAD", timeout=180)
+                return "ahead"
+            return "up to date"
+        if ahead != "0":
+            return f"diverged: {ahead} local commit(s) not on the remote and {behind} remote commit(s) not here"
+        merged = _git(root, "merge", "--ff-only", "--quiet", upstream)
+        if merged.returncode != 0:
+            return f"diverged: the vault has local changes in the way ({(merged.stderr or merged.stdout).strip()[-120:]})"
+    for callback in on_update:
+        try:
+            callback(root)
+        except Exception:  # a failed index refresh must not fail the call that triggered the sync
+            pass
+    return "updated"
 
 
 def _ssh_command() -> str | None:

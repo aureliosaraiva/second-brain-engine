@@ -76,6 +76,8 @@ Workspace: personal | work
 AI-Assisted: yes
 ```
 
+With `PERSONAL_OS_PUSH=1` the engine also takes what is on the remote, fast-forward only: when it starts, before every write, and before a read at most every five minutes. If the owner pushed a note from elsewhere, the engine's commit lands on top of it. When the histories have diverged (local commits that never went up and remote commits that are not here) writes are refused until the owner reconciles the vault; reads keep working. A sync that brings commits in refreshes the search index in the background.
+
 With `PERSONAL_OS_PUSH=1` the engine pushes after each commit. For SSH remotes it needs a deploy key with write access to that vault only, at `../runtime/<workspace>/deploy_key` (mounted as `/runtime/deploy_key`). Without the key the commit stays local and the tool answers `push skipped`. The engine never forces and never rebases: if the remote moved, the push fails and the commit stays local.
 
 ## Running locally
@@ -92,6 +94,12 @@ compat/.claude/scripts/.venv/bin/python server/smoke_test.py http://127.0.0.1:88
 ```
 
 Personal on `127.0.0.1:8811`, work on `127.0.0.1:8812`, path `/mcp`. `docker-compose.yml` currently sets `PERSONAL_OS_AUTH=off` for local testing; remove it to require the token.
+
+## Running on a remote machine
+
+The infrastructure is the `personal-os` stack in `terraform-awsroot`: one instance, a data disk with the vault clone and `/runtime`, secrets in the Parameter Store, a Cloudflare Tunnel and no inbound port. `tools/deploy.sh` runs the server tests, builds the image for `linux/arm64`, pushes it to ECR tagged with the commit and asks the instance to run it (`personal-os-deploy <tag>` over Session Manager); the previous tag is the rollback.
+
+A new machine needs nothing prepared by hand: at start the server syncs the vault and, when there is no search index, builds it in the background, downloading the embeddings model once if the models folder is empty. With `PERSONAL_OS_AUDIT_STDOUT=1` every audit line is also printed to the container log. Authentication is always on there: `PERSONAL_OS_AUTH=off` exists for loopback testing only.
 
 ## How the engine finds the vault
 

@@ -29,14 +29,17 @@ import inspect
 import json
 import os
 import re
+import sys
 import threading
 import time
 from datetime import datetime, timezone
 from pathlib import Path
 
+import versioning
 from sb_paths import data_dir, profile, vault_root
 
 EFFECTS = ("read", "write", "external")
+SYNC_READS_EVERY = 300  # seconds between syncs triggered by reads
 WORKSPACE_NAMES = {"pessoal": "personal", "trabalho": "work"}
 PROFILES = tuple(WORKSPACE_NAMES)
 
@@ -189,6 +192,8 @@ def audit(record: dict) -> None:
         path.parent.mkdir(parents=True, exist_ok=True)
         with path.open("a", encoding="utf-8") as handle:
             handle.write(line + "\n")
+    if os.environ.get("PERSONAL_OS_AUDIT_STDOUT", "").strip() == "1":
+        print(f"audit {line}", file=sys.stderr, flush=True)  # reaches the container log, kept outside the machine
 
 
 def _succeeded_today(tool: str) -> int:
@@ -270,6 +275,12 @@ def tool(server, *, effect: str, description: str):
                 return f"refused: '{name}' reached its limit of {EXTERNAL_RULES[name]['daily_limit']} a day."
             if effect == "write" and not os.access(vault_root(), os.W_OK):
                 return "refused: this server serves the workspace read-only."
+            # Take what is on the remote first: always before a write, at most every few minutes before a read.
+            synced = versioning.sync(vault_root(), max_age=0 if effect == "write" else SYNC_READS_EVERY)
+            if effect == "write" and synced.startswith("diverged"):
+                finish("refused")
+                return (f"refused: the workspace and its remote have {synced}. Nothing was written. "
+                        "The owner has to reconcile the vault; reading still works.")
             if effect in ("write", "external"):
                 try:
                     audit({**base, "outcome": "started"})
