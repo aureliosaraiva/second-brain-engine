@@ -37,6 +37,7 @@ from sb_paths import data_dir, vault_root  # noqa: E402
 
 import domain  # noqa: E402
 import ingestion  # noqa: E402
+import meetings  # noqa: E402
 import policy  # noqa: E402
 import versioning  # noqa: E402
 
@@ -272,6 +273,7 @@ def capture_create(title: str, content: str, source: str = "agent", ctx: Context
 
 
 ingestion.register(server)
+meetings.register(server)
 domain.register(server)
 
 

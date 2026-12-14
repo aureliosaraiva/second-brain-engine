@@ -35,11 +35,12 @@ from zoneinfo import ZoneInfo
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import ingest  # noqa: E402  — reuso deliberado: o manifest tem um dono só
+from sb_paths import data_dir  # noqa: E402
 
 ROOT = ingest.ROOT
 RAW = ROOT / "_raw" / "reunioes"
 NORM = ROOT / "_normalized" / "reunioes" / "notion"
-STAGING = ROOT / ".claude" / "data" / "tmp" / "notion-reunioes"
+STAGING = data_dir() / "tmp" / "notion-reunioes"
 CATALOGO_NOTAS = STAGING / "catalogo-notas.json"
 CATALOGO_DB = STAGING / "catalogo-db.json"
 CATALOGO = NORM / "catalogo.json"

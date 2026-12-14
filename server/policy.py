@@ -47,6 +47,7 @@ REGISTRY: dict[str, str] = {}
 WRITE_AREAS: dict[str, tuple[str, ...]] = {
     "capture_create": ("00-Inbox/cowork/",),
     "document_ingest": ("_raw/",),
+    "meeting_ingest": ("_raw/reunioes/",),
 }
 
 # Never written by a tool, whatever its area says. The identity document changes

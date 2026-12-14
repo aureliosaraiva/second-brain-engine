@@ -11,8 +11,8 @@ Everything in this repository is named in English: tools, parameters, functions,
 
 ## Layout
 
-- `server/app.py`: the MCP server over HTTP. `server/policy.py`: the rules every tool call goes through. `server/domain.py`: read-only domain tools. `server/ingestion.py`: original documents entering the vault. `server/versioning.py`: commits made by the engine.
-- `server/test_policy.py`, `server/test_ingestion.py`, `server/test_versioning.py`: offline, on temporary vaults. `server/smoke_test.py`: authentication, tool list, per-workspace instructions, access limits and policy refusals; writes nothing. `server/write_test.py`: the write path, for throwaway clones only.
+- `server/app.py`: the MCP server over HTTP. `server/policy.py`: the rules every tool call goes through. `server/domain.py`: read-only domain tools. `server/ingestion.py`: original documents entering the vault. `server/meetings.py`: meetings from the recording sources. `server/versioning.py`: commits made by the engine.
+- `server/test_policy.py`, `server/test_ingestion.py`, `server/test_meetings.py`, `server/test_versioning.py`: offline, on temporary vaults. `server/smoke_test.py`: authentication, tool list, per-workspace instructions, access limits and policy refusals; writes nothing. `server/write_test.py`: the write path, for throwaway clones only.
 - `instructions/`: procedures served to agents and the index of which workspace sees each.
 - `compat/`: legacy code, same relative layout as before. See `compat/PROVENANCE.md`.
 - `Dockerfile`, `docker-compose.yml`: image and local run, one container per workspace.
@@ -26,9 +26,9 @@ Agents are MCP clients and they trigger the work; the engine has no scheduler. N
 | Workspace and instructions | `workspace_info`, `instructions_list`, `instruction_read` |
 | Search and reading | `index_status`, `knowledge_search`, `note_read`, `memory_context` |
 | Consolidated memory | `memory_sections`, `memory_section`, `decisions_list` |
-| Daily work | `meetings_by_day` (work only), `tasks_board`, `runs_missing` |
+| Daily work | `meetings_by_day` and `meetings_awaiting_confirmation` (work only), `tasks_board`, `runs_missing` |
 | Context and inventory | `note_links`, `ingestion_status`, `ingestion_pending` |
-| Writing | `capture_create` (a note for the inbox), `document_ingest` (an original document, unchanged); both committed by the engine |
+| Writing | `capture_create` (a note for the inbox), `document_ingest` (an original document, unchanged), `meeting_ingest` (a meeting from Gemini or Notion, work only); all committed by the engine |
 
 ## Server policy
 
@@ -77,6 +77,14 @@ Personal on `127.0.0.1:8811`, work on `127.0.0.1:8812`, path `/mcp`. `docker-com
 1. `SECOND_BRAIN_ROOT`, when set;
 2. the vault containing the current directory (recognised by `workspace/config.env`);
 3. the code tree itself, the legacy layout.
+
+## Ingesting meetings
+
+`meeting_ingest` takes the raw return of the agent's connector for one meeting: the Google Drive document "Notes by Gemini" (`gemini`) or the Notion AI meeting notes page fetched with its transcript (`notion`). The engine stores it under `_raw/reunioes/`, registers it in the manifest, parses it into `_normalized/reunioes/<source>/` and commits, reusing the legacy parsers.
+
+The content is emitted by the model on its way here and neither source offers a hash, so a meeting is stored only after **two deliveries with identical content**. The first is validated and kept in `<data dir>/meetings/awaiting/`, outside the vault; the agent reads the source again and delivers again. A different second delivery is not stored: it replaces the waiting copy and the answer says where the two diverge. Matching deliveries are strong evidence that nothing was retyped, not proof. A Notion fetch must name the page it claims to be and end in `</page>`; a meeting already stored returns its receipt at once. Limit: 2 MiB.
+
+Not done by this tool yet: the capture checkpoint in `state/trabalho/ciclo.json` (what `meetings_by_day` reports as coverage) and the meeting indexes under `memory/trabalho/reunioes/`.
 
 ## Tests
 

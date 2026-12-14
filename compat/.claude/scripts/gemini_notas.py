@@ -32,11 +32,12 @@ from zoneinfo import ZoneInfo
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import ingest  # noqa: E402
+from sb_paths import data_dir  # noqa: E402
 
 ROOT = ingest.ROOT
 RAW = ROOT / "_raw" / "reunioes"
 NORM = ROOT / "_normalized" / "reunioes" / "gemini"
-STAGING = ROOT / ".claude" / "data" / "tmp" / "gemini"
+STAGING = data_dir() / "tmp" / "gemini"
 CATALOGO = STAGING / "catalogo-2026.ndjson"
 NDJSON = NORM / "reunioes.ndjson"
 

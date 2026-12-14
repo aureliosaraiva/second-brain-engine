@@ -28,7 +28,7 @@ EXPECTED_TOOLS = (
     "index_status", "knowledge_search", "note_read", "memory_context", "capture_create",
     "meetings_by_day", "runs_missing", "memory_sections", "memory_section",
     "decisions_list", "tasks_board", "note_links", "ingestion_status",
-    "document_ingest", "ingestion_pending",
+    "document_ingest", "ingestion_pending", "meeting_ingest", "meetings_awaiting_confirmation",
 )
 
 
@@ -124,6 +124,19 @@ async def session() -> None:
                 other_side = dict(kind="account-statement", period="2026-11") if work else dict(kind="meeting-transcript", date="2026-12-11")
                 wrong = await call("document_ingest", **other_side, **doc)
                 check("document_ingest refuses a kind of the other workspace", wrong.startswith("refused") and "workspace" in wrong, wrong[:120])
+
+                meeting = dict(source="notion", source_id="a" * 32, title="Smoke test", created_at="2026-12-11T10:00:00Z",
+                               content="must not be stored " * 20)
+                waiting = await call("meetings_awaiting_confirmation")
+                if work:
+                    check("meeting_ingest refuses content that is not the fetch of the page", "names another page" in await call("meeting_ingest", **meeting))
+                    cut = f'<page url="https://www.notion.so/{"a" * 32}">' + "must not be stored " * 20
+                    check("meeting_ingest refuses a fetch that was cut", "the fetch was cut" in await call("meeting_ingest", **{**meeting, "content": cut}))
+                    check("meeting_ingest refuses an unknown source", "unknown source" in await call("meeting_ingest", **{**meeting, "source": "zoom"}))
+                    check("meetings_awaiting_confirmation lists without content", '"awaiting_confirmation"' in waiting and "content" not in json.loads(waiting), waiting[:120])
+                else:
+                    check("meeting_ingest does not exist in personal", "belong to the work workspace" in await call("meeting_ingest", **meeting))
+                    check("meetings_awaiting_confirmation does not exist in personal", "only in the work workspace" in waiting, waiting[:120])
 
                 meetings = await call("meetings_by_day", date="2026-12-11")
                 decisions = await call("decisions_list", limit=3)
