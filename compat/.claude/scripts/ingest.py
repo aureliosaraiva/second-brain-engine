@@ -20,6 +20,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import re
 import shutil
 import sys
@@ -114,7 +115,16 @@ def registrar(evento: dict) -> None:
 
 
 def rel(caminho: Path) -> str:
-    return caminho.resolve().relative_to(ROOT).as_posix()
+    """Caminho lógico relativo ao vault.
+
+    `_raw/` pode ser um link para o volume privado do workspace: nesse caso o
+    caminho resolvido sai do vault, e o que identifica o documento continua
+    sendo o caminho lógico (`_raw/...`), sem seguir o link.
+    """
+    try:
+        return caminho.resolve().relative_to(ROOT).as_posix()
+    except ValueError:
+        return Path(os.path.abspath(caminho)).relative_to(ROOT).as_posix()
 
 
 # --- add ----------------------------------------------------------------------
