@@ -4,7 +4,7 @@ SHELL := /bin/bash
 .DEFAULT_GOAL := help
 PY := compat/.claude/scripts/.venv/bin/python
 
-.PHONY: help test deploy verify local plugin
+.PHONY: help test deploy verify local plugin plugin-chatgpt
 
 help: ## Lists the targets
 	@grep -hE '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) \
@@ -24,6 +24,9 @@ plugin: ## Packs the Claude plugin as dist/personal-os.plugin (skill + MCP conne
 	@mkdir -p dist && rm -f dist/personal-os.plugin
 	@cd plugin && zip -qr ../dist/personal-os.plugin . -x "*.DS_Store"
 	@echo dist/personal-os.plugin
+
+plugin-chatgpt: ## Packs the ChatGPT plugin into dist/chatgpt (needs ORIGIN=https://<public host>, OAuth on)
+	@tools/pack-chatgpt.sh "$(ORIGIN)"
 
 local: ## Rebuilds and restarts the local containers
 	git rev-parse --short HEAD > VERSION
