@@ -81,10 +81,22 @@ def _description(skill: str) -> str:
         text = (SKILLS / skill / "SKILL.md").read_text(encoding="utf-8", errors="replace")
     except OSError:
         return ""
-    if text.startswith("---"):
-        for line in text.split("---", 2)[1].splitlines():
-            if line.strip().startswith("description:"):
-                return line.split(":", 1)[1].strip().strip("\"'")[:300]
+    if not text.startswith("---"):
+        return ""
+    lines = text.split("---", 2)[1].splitlines()
+    for position, line in enumerate(lines):
+        if not line.startswith("description:"):
+            continue
+        value = line.split(":", 1)[1].strip()
+        # YAML block scalar ("description: |" or ">"): the text is in the indented lines below.
+        if value in ("", "|", ">", "|-", ">-", "|+", ">+"):
+            block = []
+            for following in lines[position + 1:]:
+                if following.strip() and not following.startswith((" ", "\t")):
+                    break
+                block.append(following.strip())
+            value = " ".join(part for part in block if part)
+        return value.strip("\"'")[:300]
     return ""
 
 

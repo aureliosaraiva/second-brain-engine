@@ -70,7 +70,10 @@ async def session() -> None:
                 check("workspace_info returns personal or work", info.get("workspace") in ("personal", "work"))
                 check("index exists", info.get("index_exists") is True)
 
-                seen = {i["name"] for i in json.loads(await call("instructions_list"))}
+                listed = json.loads(await call("instructions_list"))
+                short = [i["name"] for i in listed if len(i["when_to_use"]) < 20]
+                check("every instruction says when to use it", not short, str(short))
+                seen = {i["name"] for i in listed}
                 print("  instructions:", ", ".join(sorted(seen)))
                 own, other = ("meeting-notes", "humanizer") if work else ("humanizer", "meeting-notes")
                 check(f"own instruction visible ({own})", own in seen)
