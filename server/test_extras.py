@@ -28,6 +28,7 @@ class Case(IngestionCase):
             (memory / f"{name}.md").write_text(f"# {name}\n\n## Hábitos\n\n- dormir cedo\n")
         (memory / self.profile / "projetos" / "casa.md").write_text("---\ntype: projeto\n---\n# Casa\n\nVer [[seguro]].\n")
         (memory / self.profile / "projetos" / "seguro.md").write_text("---\ntype: projeto\n---\n# Seguro\n")
+        (memory / self.profile / "HEARTBEAT.md").write_text("# Regras\n\nVer `memory/" + self.profile + "/projetos/casa.md`.\n")
         (memory / self.profile / "projetos" / "solta.md").write_text("# Solta\n\nVer `memory/" + self.profile + "/projetos/casa.md`.\n")
         versioning.commit(self.vault, ["memory"], "chore: content")
         os.environ.pop("TELEGRAM_BOT", None)
@@ -104,6 +105,7 @@ class Graph(Case):
         applied = extras.graph_change("graph_link_paths", apply=True, client="test-client 1.0")
         self.assertEqual(applied["files"], ["memory/pessoal/projetos/solta.md"])
         self.assertIn("[[casa]]", (self.vault / "memory/pessoal/projetos/solta.md").read_text())
+        self.assertNotIn("[[casa]]", (self.vault / "memory/pessoal/HEARTBEAT.md").read_text())  # rules files are left as they are
         self.assertIn("Engine-Tool: graph_link_paths", git(self.vault, "log", "-1", "--format=%B"))
         self.assertEqual(git(self.vault, "status", "--porcelain"), "")
 

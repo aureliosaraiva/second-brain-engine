@@ -52,6 +52,12 @@ def _commit_or_restore(tool: str, paths: list[str], subject: str, client: str) -
     """Commit what a CLI changed; if a changed file is outside the tool's area, put the vault back and refuse."""
     root = vault_root()
     changed = versioning.changed_paths(root, paths)
+    # Rules files, logs and generated indexes are not rewritten by a bulk change: put them back and go on.
+    import knowledge
+    kept_out = [rel for rel in changed if knowledge.RESERVED.match(rel)]
+    if kept_out and versioning.is_versionable(root):
+        subprocess.run(["git", "-C", str(root), "checkout", "--", *kept_out], capture_output=True, timeout=120)
+        changed = versioning.changed_paths(root, paths)
     try:
         for rel in changed:
             policy.check_write(tool, rel)
