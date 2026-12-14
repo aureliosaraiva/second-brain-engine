@@ -11,3 +11,6 @@ __pycache__/
 *token*.json
 client_secret*.json
 credentials.json
+
+# Gerado no build da imagem (git rev-parse --short HEAD)
+/VERSION

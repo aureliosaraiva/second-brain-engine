@@ -1,0 +1,28 @@
+# Teste local: um servidor MCP por workspace, só em loopback.
+#
+#   docker compose up -d --build
+#
+# Espera, ao lado deste repositório:
+#   ../second-brain-personal, ../second-brain-work   os vaults
+#   ../runtime/<workspace>/{data,models}             índice e modelo (fora do Git)
+#   ../runtime/<workspace>.env                       PERSONAL_OS_TOKEN=<segredo>
+#
+# Os vaults entram somente leitura nesta fase: o servidor consulta, não grava.
+services:
+  personal:
+    build: .
+    image: personal-os-engine
+    env_file: ../runtime/personal.env
+    ports: ["127.0.0.1:8811:8080"]
+    volumes:
+      - ../second-brain-personal:/vault:ro
+      - ../runtime/personal:/runtime
+    restart: unless-stopped
+  work:
+    image: personal-os-engine
+    env_file: ../runtime/work.env
+    ports: ["127.0.0.1:8812:8080"]
+    volumes:
+      - ../second-brain-work:/vault:ro
+      - ../runtime/work:/runtime
+    restart: unless-stopped

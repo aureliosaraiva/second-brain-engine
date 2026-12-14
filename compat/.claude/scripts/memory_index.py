@@ -394,7 +394,7 @@ def run(incremental: bool, quiet: bool) -> int:
     )
     print(
         f"índice: {counts['arquivos']} arquivos · {counts['chunks']} chunks · "
-        f"{counts['vetores']} vetores · {dbmod.DB_PATH.relative_to(ROOT)}",
+        f"{counts['vetores']} vetores · {dbmod.DB_PATH.relative_to(ROOT) if dbmod.DB_PATH.is_relative_to(ROOT) else dbmod.DB_PATH}",
         file=sys.stderr,
     )
     db.close()

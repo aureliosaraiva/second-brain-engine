@@ -50,6 +50,22 @@ def setting(name: str, default: str = "") -> str:
     return valor or default
 
 
+def data_dir() -> Path:
+    """Dados locais reconstruíveis (índice de busca, staging, logs).
+
+    `SECOND_BRAIN_DATA_DIR` quando o engine roda como serviço, fora do vault;
+    sem ela, `<vault>/.claude/data`, que é o layout legado.
+    """
+    bruto = os.environ.get(ENV_PREFIX + "DATA_DIR", "").strip()
+    return Path(bruto).expanduser() if bruto else vault_root() / ".claude" / "data"
+
+
+def models_dir() -> Path:
+    """Cache do modelo de embeddings: `SECOND_BRAIN_MODELS_DIR` ou `<vault>/.claude/models`."""
+    bruto = os.environ.get(ENV_PREFIX + "MODELS_DIR", "").strip()
+    return Path(bruto).expanduser() if bruto else vault_root() / ".claude" / "models"
+
+
 def _vault_do_cwd() -> Path | None:
     """O vault que contém o diretório atual, reconhecido por `workspace/config.env`."""
     try:

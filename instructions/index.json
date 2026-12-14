@@ -1,0 +1,64 @@
+{
+  "comment": "Quais instruções cada workspace enxerga. 'workspaces' usa o perfil do vault: pessoal, trabalho.",
+  "skills": {
+    "artigo-tecnico-opinativo": {
+      "workspaces": [
+        "pessoal"
+      ]
+    },
+    "criacao-de-conteudo": {
+      "workspaces": [
+        "pessoal"
+      ]
+    },
+    "humanizer": {
+      "workspaces": [
+        "pessoal"
+      ]
+    },
+    "post-curto-linkedin": {
+      "workspaces": [
+        "pessoal"
+      ]
+    },
+    "creditas-tomevoz": {
+      "workspaces": [
+        "trabalho"
+      ]
+    },
+    "nota-de-reuniao": {
+      "workspaces": [
+        "trabalho"
+      ]
+    },
+    "revisao-arquitetural": {
+      "workspaces": [
+        "trabalho"
+      ]
+    },
+    "gestao-de-tarefas": {
+      "workspaces": [
+        "pessoal",
+        "trabalho"
+      ]
+    },
+    "vault-structure": {
+      "workspaces": [
+        "pessoal",
+        "trabalho"
+      ]
+    },
+    "create-second-brain-prd": {
+      "workspaces": [
+        "pessoal",
+        "trabalho"
+      ]
+    },
+    "briefing-diario": {
+      "workspaces": [
+        "pessoal",
+        "trabalho"
+      ]
+    }
+  }
+}

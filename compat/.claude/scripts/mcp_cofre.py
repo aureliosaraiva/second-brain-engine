@@ -42,7 +42,7 @@ import unicodedata
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from sb_paths import profile as _perfil_ws, vault_root  # noqa: E402
+from sb_paths import data_dir, profile as _perfil_ws, vault_root  # noqa: E402
 
 RAIZ = vault_root()
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -179,7 +179,7 @@ def _motor():
 def _estado_indice() -> dict:
     import sqlite3
 
-    caminho = RAIZ / ".claude/data/memory.db"
+    caminho = data_dir() / "memory.db"
     if not caminho.exists():
         return {"existe": False}
     con = sqlite3.connect(f"file:{caminho}?mode=ro", uri=True)

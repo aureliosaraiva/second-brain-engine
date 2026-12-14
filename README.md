@@ -6,7 +6,9 @@ Código do Personal OS: ingestão, parsers, ledger, tarefas, grafo, busca, sync,
 
 - `compat/`: o código extraído do repositório legado `second-brain`, com a mesma estrutura relativa (`.claude/scripts`, `.claude/hooks`, `.claude/prompts`, `Makefile`). Ver `compat/PROVENANCE.md`.
 - `compat/workspace.example/config.env`: modelo da configuração de um vault.
-- `tools/vendor.sh`: copia uma versão do engine para dentro de um vault.
+- `server/app.py`: o servidor MCP por HTTP. `server/smoke_test.py`: teste de autenticação, ferramentas e limites de acesso.
+- `instructions/`: procedimentos servidos aos agentes (skills) e o índice de quais workspaces enxergam cada um.
+- `Dockerfile`, `docker-compose.yml`: imagem e execução local, um container por workspace.
 
 ## Como o engine encontra o vault
 
@@ -14,9 +16,26 @@ Código do Personal OS: ingestão, parsers, ledger, tarefas, grafo, busca, sync,
 2. o vault que contém o diretório atual (reconhecido por `workspace/config.env`);
 3. a própria árvore do código, quando o engine está copiado dentro do vault.
 
-## Por que os vaults carregam uma cópia do engine
+## Como os agentes usam o engine
 
-Numa sessão Claude na nuvem com mais de um repositório, hooks, permissões e `env` do `.claude/settings.json` dos repositórios não são lidos. Os guardas de segurança são hooks. Para mantê-los, cada vault é um repositório único e autocontido: `tools/vendor.sh <vault>` copia o engine para dentro dele e grava o commit em `.claude/ENGINE_VERSION`. Mudança de código se faz aqui e se propaga por novo `vendor`.
+Os agentes são clientes MCP. Nenhum deles roda dentro de um vault, e os vaults não têm código nem configuração de assistente. Cada instância do servidor atende um workspace: recebe o vault montado em `/vault`, lê o perfil de `workspace/config.env` e exige `Authorization: Bearer <token>`. As regras de acesso ficam no servidor e por isso valem para qualquer agente.
+
+Ferramentas hoje: `workspace_info`, `instrucoes_listar`, `instrucao_ler`, `cofre_status`, `cofre_buscar`, `cofre_ler`, `cofre_contexto`, `cofre_anotar`.
+
+### Rodar localmente
+
+```sh
+git rev-parse --short HEAD > VERSION
+docker build -t personal-os-engine .
+# ../runtime/<workspace>.env com PERSONAL_OS_TOKEN=<segredo de 24+ caracteres>
+# ../runtime/<workspace>/models com o cache do modelo de embeddings
+docker run --rm -v "$PWD/../second-brain-personal:/vault:ro" -v "$PWD/../runtime/personal:/runtime" personal-os-engine \
+  /engine/compat/.claude/scripts/.venv/bin/python /engine/compat/.claude/scripts/memory_index.py
+docker-compose up -d
+compat/.claude/scripts/.venv/bin/python server/smoke_test.py http://127.0.0.1:8811 ../runtime/personal.env
+```
+
+Pessoal em `127.0.0.1:8811`, trabalho em `127.0.0.1:8812`, caminho `/mcp`. Nesta fase os vaults entram somente leitura.
 
 ## Testes
 

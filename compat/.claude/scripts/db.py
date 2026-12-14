@@ -26,10 +26,10 @@ from pathlib import Path
 import sqlite_vec
 
 # Raiz do repositório: .claude/scripts/db.py -> sobe dois níveis.
-from sb_paths import vault_root  # noqa: E402
+from sb_paths import data_dir, vault_root  # noqa: E402
 
 ROOT = vault_root()
-DB_PATH = ROOT / ".claude" / "data" / "memory.db"
+DB_PATH = data_dir() / "memory.db"
 
 EMBED_DIM = 384
 SCHEMA_VERSION = 1

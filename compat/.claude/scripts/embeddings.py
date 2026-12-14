@@ -44,10 +44,10 @@ from __future__ import annotations
 import math
 from pathlib import Path
 
-from sb_paths import vault_root  # noqa: E402
+from sb_paths import models_dir, vault_root  # noqa: E402
 
 ROOT = vault_root()
-CACHE_DIR = ROOT / ".claude" / "models"
+CACHE_DIR = models_dir()
 
 DEFAULT_MODEL = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
 DEFAULT_BATCH = 128
