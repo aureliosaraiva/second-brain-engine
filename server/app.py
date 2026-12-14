@@ -32,7 +32,7 @@ sys.path.insert(0, str(ENGINE / "compat" / ".claude" / "scripts"))
 os.environ.setdefault("SECOND_BRAIN_MCP_SEM_SYNC", "1")
 
 import mcp_cofre as legacy_vault  # noqa: E402
-from mcp.server.mcpserver import MCPServer  # noqa: E402
+from mcp.server.mcpserver import Context, MCPServer  # noqa: E402
 from sb_paths import data_dir, profile, vault_root  # noqa: E402
 
 import domain  # noqa: E402
@@ -108,11 +108,10 @@ def _description(skill: str) -> str:
     )
 )
 def workspace_info() -> str:
-    version_file = ENGINE / "VERSION"
     return json.dumps(
         {
             "workspace": workspace_name(),
-            "engine": version_file.read_text().strip() if version_file.is_file() else "unknown",
+            "engine": _engine_version(),
             "index_exists": (data_dir() / "memory.db").is_file(),
             "instructions": len(_visible()),
         },
@@ -214,6 +213,22 @@ def memory_context() -> str:
 # Writing: the engine is the single writer and versions the vault
 # ---------------------------------------------------------------------------
 
+def _agent_client(ctx: Context | None) -> str:
+    """Name and version the MCP client declared when it connected, or 'unknown'."""
+    try:
+        params = ctx.session.client_params
+        info = getattr(params, "client_info", None) or getattr(params, "clientInfo", None)
+        name, version = getattr(info, "name", ""), getattr(info, "version", "")
+        return f"{name} {version}".strip() or "unknown"
+    except Exception:
+        return "unknown"
+
+
+def _engine_version() -> str:
+    version_file = ENGINE / "VERSION"
+    return version_file.read_text().strip() if version_file.is_file() else "unknown"
+
+
 @server.tool(
     description=(
         "Records something learned or decided in this session in the workspace "
@@ -222,7 +237,7 @@ def memory_context() -> str:
         "worth keeping."
     )
 )
-def capture_create(title: str, content: str, source: str = "agent") -> str:
+def capture_create(title: str, content: str, source: str = "agent", ctx: Context | None = None) -> str:
     """
     Args:
         title: one line saying what it is about.
@@ -244,7 +259,18 @@ def capture_create(title: str, content: str, source: str = "agent") -> str:
     if not versioning.is_versionable(root):
         return f"saved to {rel} (vault has no Git: not committed)."
     try:
-        short = versioning.commit(root, [rel], f"chore(inbox): capture note from {legacy_vault.slug(source) or 'agent'}")
+        message = versioning.message_with_trailers(
+            f"chore(inbox): capture note from {legacy_vault.slug(source) or 'agent'}",
+            {
+                "Agentic-Session": "yes",
+                "Agent-Client": _agent_client(ctx),
+                "Engine-Tool": "capture_create",
+                "Engine-Version": _engine_version(),
+                "Workspace": workspace_name(),
+                "AI-Assisted": "yes",
+            },
+        )
+        short = versioning.commit(root, [rel], message)
     except (RuntimeError, OSError, subprocess.SubprocessError) as error:
         return f"saved to {rel}, but the commit failed ({error}). The file is on disk."
     return f"saved to {rel}, commit {short}; {versioning.push(root)}."

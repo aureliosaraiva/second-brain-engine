@@ -7,8 +7,10 @@
 #   ../runtime/<workspace>/{data,models}             index and model (outside Git)
 #   ../runtime/<workspace>.env                       PERSONAL_OS_TOKEN=<secret>
 #
-# Vaults are mounted read-write: the engine is the single writer and commits
-# each operation. Push stays off until PERSONAL_OS_PUSH=1 and a credential.
+# Vaults are mounted read-write: the engine is the single writer, commits each
+# operation and pushes it. Pushing needs a deploy key with write access for that
+# vault only, at ../runtime/<workspace>/deploy_key. Without the key the commit
+# stays local and the tool says so.
 services:
   personal:
     build: .
@@ -18,6 +20,7 @@ services:
       # Local testing: no token. The ports below exist on 127.0.0.1 only.
       # Remove this line to require PERSONAL_OS_TOKEN again.
       PERSONAL_OS_AUTH: "off"
+      PERSONAL_OS_PUSH: "1"
     ports: ["127.0.0.1:8811:8080"]
     volumes:
       - ../second-brain-personal:/vault
@@ -28,6 +31,7 @@ services:
     env_file: ../runtime/work.env
     environment:
       PERSONAL_OS_AUTH: "off"
+      PERSONAL_OS_PUSH: "1"
     ports: ["127.0.0.1:8812:8080"]
     volumes:
       - ../second-brain-work:/vault

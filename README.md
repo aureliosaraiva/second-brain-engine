@@ -12,7 +12,7 @@ Everything in this repository is named in English: tools, parameters, functions,
 ## Layout
 
 - `server/app.py`: the MCP server over HTTP. `server/domain.py`: read-only domain tools. `server/versioning.py`: commits made by the engine.
-- `server/smoke_test.py`: authentication, tool list, per-workspace instructions and access limits. `server/write_test.py`: the write path, for throwaway clones only.
+- `server/test_versioning.py`: commits, trailers and push rules, offline. `server/smoke_test.py`: authentication, tool list, per-workspace instructions and access limits. `server/write_test.py`: the write path, for throwaway clones only.
 - `instructions/`: procedures served to agents and the index of which workspace sees each.
 - `compat/`: legacy code, same relative layout as before. See `compat/PROVENANCE.md`.
 - `Dockerfile`, `docker-compose.yml`: image and local run, one container per workspace.
@@ -30,7 +30,18 @@ Agents are MCP clients and they trigger the work; the engine has no scheduler. N
 | Context and inventory | `note_links`, `ingestion_status` |
 | Writing | `capture_create` (inbox, committed by the engine) |
 
-The engine is the single writer of a vault: each writing operation becomes one commit made by it. Push stays off until `PERSONAL_OS_PUSH=1` and a write credential for the remote exist.
+The engine is the single writer of a vault: each writing operation becomes one commit made by it, authored as "Personal OS Engine", with trailers saying it came from an agent session:
+
+```
+Agentic-Session: yes
+Agent-Client: <name and version the MCP client declared>
+Engine-Tool: capture_create
+Engine-Version: <engine commit>
+Workspace: personal | work
+AI-Assisted: yes
+```
+
+With `PERSONAL_OS_PUSH=1` the engine pushes after each commit. For SSH remotes it needs a deploy key with write access to that vault only, at `../runtime/<workspace>/deploy_key` (mounted as `/runtime/deploy_key`). Without the key the commit stays local and the tool answers `push skipped`. The engine never forces and never rebases: if the remote moved, the push fails and the commit stays local.
 
 ## Running locally
 
