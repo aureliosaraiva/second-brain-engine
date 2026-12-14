@@ -1,22 +1,22 @@
-# Teste local: um servidor MCP por workspace, só em loopback.
+# Local testing: one MCP server per workspace, on loopback only.
 #
-#   docker compose up -d --build
+#   docker-compose up -d --build
 #
-# Espera, ao lado deste repositório:
-#   ../second-brain-personal, ../second-brain-work   os vaults
-#   ../runtime/<workspace>/{data,models}             índice e modelo (fora do Git)
-#   ../runtime/<workspace>.env                       PERSONAL_OS_TOKEN=<segredo>
+# Expects, next to this repository:
+#   ../second-brain-personal, ../second-brain-work   the vaults
+#   ../runtime/<workspace>/{data,models}             index and model (outside Git)
+#   ../runtime/<workspace>.env                       PERSONAL_OS_TOKEN=<secret>
 #
-# Os vaults entram com escrita: o engine é o único escritor e faz o commit de
-# cada operação. O push fica desligado até PERSONAL_OS_PUSH=1 e uma credencial.
+# Vaults are mounted read-write: the engine is the single writer and commits
+# each operation. Push stays off until PERSONAL_OS_PUSH=1 and a credential.
 services:
   personal:
     build: .
     image: personal-os-engine
     env_file: ../runtime/personal.env
     environment:
-      # Teste local: sem token. As portas abaixo só existem em 127.0.0.1.
-      # Remova esta linha para voltar a exigir PERSONAL_OS_TOKEN.
+      # Local testing: no token. The ports below exist on 127.0.0.1 only.
+      # Remove this line to require PERSONAL_OS_TOKEN again.
       PERSONAL_OS_AUTH: "off"
     ports: ["127.0.0.1:8811:8080"]
     volumes:

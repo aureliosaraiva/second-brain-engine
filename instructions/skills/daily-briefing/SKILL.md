@@ -1,5 +1,5 @@
 ---
-name: briefing-diario
+name: daily-briefing
 description: Monta o briefing do dia — quais ferramentas chamar, em que ordem, e o formato de no máximo 12 linhas. Use quando ele pedir "briefing", "o que tenho hoje", "resumo do dia", "por onde começo", ou quando o heartbeat rodar na janela das 13:00 Madrid.
 ---
 

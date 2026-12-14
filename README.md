@@ -1,53 +1,58 @@
 # second-brain-engine
 
-Código do Personal OS: ingestão, parsers, ledger, tarefas, grafo, busca, sync, hooks de segurança e prompts. Não contém conhecimento nem dados; estes ficam nos vaults `second-brain-personal` e `second-brain-work`.
+The software of the Personal OS: an MCP server that agents talk to, plus the ingestion, parsing, ledger, task, graph and search code it is built on. It holds no knowledge and no data; those live in the vaults `second-brain-personal` and `second-brain-work`.
 
-## Estrutura
+## Naming
 
-- `compat/`: o código extraído do repositório legado `second-brain`, com a mesma estrutura relativa (`.claude/scripts`, `.claude/hooks`, `.claude/prompts`, `Makefile`). Ver `compat/PROVENANCE.md`.
-- `compat/workspace.example/config.env`: modelo da configuração de um vault.
-- `server/app.py`: o servidor MCP por HTTP. `server/smoke_test.py`: teste de autenticação, ferramentas e limites de acesso.
-- `instructions/`: procedimentos servidos aos agentes (skills) e o índice de quais workspaces enxergam cada um.
-- `Dockerfile`, `docker-compose.yml`: imagem e execução local, um container por workspace.
+Everything in this repository is named in English: tools, parameters, functions, files, folders, JSON keys, comments and documentation. Two exceptions, both temporary or by design:
 
-## Como o engine encontra o vault
+- `compat/` is the code extracted from the legacy `second-brain` repository and is still in Portuguese. Modules are translated when they are promoted out of `compat/`, not in bulk.
+- Vault content (notes, memory, summaries) and the text of the procedures under `instructions/skills/` are data and stay in Portuguese.
 
-1. `SECOND_BRAIN_ROOT`, se definida;
-2. o vault que contém o diretório atual (reconhecido por `workspace/config.env`);
-3. a própria árvore do código, quando o engine está copiado dentro do vault.
+## Layout
 
-## Como os agentes usam o engine
+- `server/app.py`: the MCP server over HTTP. `server/domain.py`: read-only domain tools. `server/versioning.py`: commits made by the engine.
+- `server/smoke_test.py`: authentication, tool list, per-workspace instructions and access limits. `server/write_test.py`: the write path, for throwaway clones only.
+- `instructions/`: procedures served to agents and the index of which workspace sees each.
+- `compat/`: legacy code, same relative layout as before. See `compat/PROVENANCE.md`.
+- `Dockerfile`, `docker-compose.yml`: image and local run, one container per workspace.
 
-Os agentes são clientes MCP. Nenhum deles roda dentro de um vault, e os vaults não têm código nem configuração de assistente. Cada instância do servidor atende um workspace: recebe o vault montado em `/vault`, lê o perfil de `workspace/config.env` e exige `Authorization: Bearer <token>`. As regras de acesso ficam no servidor e por isso valem para qualquer agente.
+## How agents use the engine
 
-Ferramentas hoje (16):
+Agents are MCP clients and they trigger the work; the engine has no scheduler. No agent runs inside a vault, and vaults contain no code or assistant configuration. Each server instance serves one workspace: it gets the vault mounted at `/vault`, reads the profile from `workspace/config.env` and requires `Authorization: Bearer <token>`. Access rules live in the server, so they hold for any agent.
 
-| Grupo | Ferramentas |
+| Group | Tools |
 |---|---|
-| Workspace e instruções | `workspace_info`, `instrucoes_listar`, `instrucao_ler` |
-| Busca e leitura de notas | `cofre_status`, `cofre_buscar`, `cofre_ler`, `cofre_contexto` |
-| Memória consolidada | `memoria_secoes`, `memoria_secao`, `decisoes_listar` |
-| Trabalho do dia | `reunioes_do_dia` (só trabalho), `tarefas_quadro`, `execucoes_faltas` |
-| Contexto e inventário | `nota_vizinhos`, `ingestao_status` |
-| Escrita | `cofre_anotar` (caixa de entrada, com commit do engine) |
+| Workspace and instructions | `workspace_info`, `instructions_list`, `instruction_read` |
+| Search and reading | `index_status`, `knowledge_search`, `note_read`, `memory_context` |
+| Consolidated memory | `memory_sections`, `memory_section`, `decisions_list` |
+| Daily work | `meetings_by_day` (work only), `tasks_board`, `runs_missing` |
+| Context and inventory | `note_links`, `ingestion_status` |
+| Writing | `capture_create` (inbox, committed by the engine) |
 
-As de domínio ficam em `server/dominio.py`: validam os argumentos e reaproveitam os CLIs de `compat/`, sem expor arquivo nem comando ao agente.
+The engine is the single writer of a vault: each writing operation becomes one commit made by it. Push stays off until `PERSONAL_OS_PUSH=1` and a write credential for the remote exist.
 
-### Rodar localmente
+## Running locally
 
 ```sh
 git rev-parse --short HEAD > VERSION
 docker build -t personal-os-engine .
-# ../runtime/<workspace>.env com PERSONAL_OS_TOKEN=<segredo de 24+ caracteres>
-# ../runtime/<workspace>/models com o cache do modelo de embeddings
+# ../runtime/<workspace>.env with PERSONAL_OS_TOKEN=<secret, 24+ characters>
+# ../runtime/<workspace>/models with the embeddings model cache
 docker run --rm -v "$PWD/../second-brain-personal:/vault:ro" -v "$PWD/../runtime/personal:/runtime" personal-os-engine \
   /engine/compat/.claude/scripts/.venv/bin/python /engine/compat/.claude/scripts/memory_index.py
 docker-compose up -d
-compat/.claude/scripts/.venv/bin/python server/smoke_test.py http://127.0.0.1:8811 ../runtime/personal.env
+compat/.claude/scripts/.venv/bin/python server/smoke_test.py http://127.0.0.1:8811 --no-auth
 ```
 
-Pessoal em `127.0.0.1:8811`, trabalho em `127.0.0.1:8812`, caminho `/mcp`. O engine é o único escritor dos vaults: cada operação que grava vira um commit feito por ele (`server/versionar.py`). O push fica desligado até `PERSONAL_OS_PUSH=1` e uma credencial de escrita no remoto. `server/write_test.py` exercita a gravação e deve rodar sempre contra um clone descartável.
+Personal on `127.0.0.1:8811`, work on `127.0.0.1:8812`, path `/mcp`. `docker-compose.yml` currently sets `PERSONAL_OS_AUTH=off` for local testing; remove it to require the token.
 
-## Testes
+## How the engine finds the vault
 
-Quatorze suítes em `compat/.claude/scripts` (`test_*.sh`, `test_*.py`, `gsuite/test_gsuite.py`, `browser/test_browser.py`), sem rede e sem credencial.
+1. `SECOND_BRAIN_ROOT`, when set;
+2. the vault containing the current directory (recognised by `workspace/config.env`);
+3. the code tree itself, the legacy layout.
+
+## Tests
+
+Fourteen suites under `compat/.claude/scripts` (`test_*.sh`, `test_*.py`, `gsuite/test_gsuite.py`, `browser/test_browser.py`), offline and without credentials, plus the two server tests above.

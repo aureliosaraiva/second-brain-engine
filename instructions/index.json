@@ -1,63 +1,73 @@
 {
-  "comment": "Quais instruções cada workspace enxerga. 'workspaces' usa o perfil do vault: pessoal, trabalho.",
+  "comment": "Which workspaces see each procedure. Workspace names: personal, work.",
+  "renamed_from": {
+    "meeting-notes": "nota-de-reuniao",
+    "daily-briefing": "briefing-diario",
+    "task-management": "gestao-de-tarefas",
+    "architecture-review": "revisao-arquitetural",
+    "content-creation": "criacao-de-conteudo",
+    "linkedin-short-post": "post-curto-linkedin",
+    "opinionated-tech-article": "artigo-tecnico-opinativo",
+    "creditas-tone-of-voice": "creditas-tomevoz"
+  },
   "skills": {
-    "artigo-tecnico-opinativo": {
+    "meeting-notes": {
       "workspaces": [
-        "pessoal"
+        "work"
       ]
     },
-    "criacao-de-conteudo": {
+    "architecture-review": {
       "workspaces": [
-        "pessoal"
+        "work"
+      ]
+    },
+    "creditas-tone-of-voice": {
+      "workspaces": [
+        "work"
+      ]
+    },
+    "content-creation": {
+      "workspaces": [
+        "personal"
+      ]
+    },
+    "linkedin-short-post": {
+      "workspaces": [
+        "personal"
+      ]
+    },
+    "opinionated-tech-article": {
+      "workspaces": [
+        "personal"
       ]
     },
     "humanizer": {
       "workspaces": [
-        "pessoal"
+        "personal"
       ]
     },
-    "post-curto-linkedin": {
+    "task-management": {
       "workspaces": [
-        "pessoal"
-      ]
-    },
-    "creditas-tomevoz": {
-      "workspaces": [
-        "trabalho"
-      ]
-    },
-    "nota-de-reuniao": {
-      "workspaces": [
-        "trabalho"
-      ]
-    },
-    "revisao-arquitetural": {
-      "workspaces": [
-        "trabalho"
-      ]
-    },
-    "gestao-de-tarefas": {
-      "workspaces": [
-        "pessoal",
-        "trabalho"
+        "personal",
+        "work"
       ]
     },
     "vault-structure": {
       "workspaces": [
-        "pessoal",
-        "trabalho"
+        "personal",
+        "work"
       ]
     },
     "create-second-brain-prd": {
       "workspaces": [
-        "pessoal",
-        "trabalho"
+        "personal",
+        "work"
       ]
     },
-    "briefing-diario": {
+    "daily-briefing": {
       "workspaces": [
-        "pessoal",
-        "trabalho"
+        "personal",
+        "work"
       ]
     }
   }

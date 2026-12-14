@@ -1,5 +1,5 @@
 ---
-name: revisao-arquitetural
+name: architecture-review
 description: Roteiro de leitura de pull request sob a ótica de decisão técnica — o que ler primeiro, quais perguntas fazer, o que vira comentário e o que vira ADR. Use ao revisar PR, quando ele pedir "revisa esse PR", "o que achar dessa mudança", "vale comentar aqui?", ou para preparar contexto de um PR do briefing.
 ---
 

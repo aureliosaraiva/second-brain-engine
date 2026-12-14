@@ -1,5 +1,5 @@
 ---
-name: artigo-tecnico-opinativo
+name: opinionated-tech-article
 description: Escreve e estrutura artigos de blog técnico em português do Brasil com voz autoral — primeira pessoa, opinativo, direto e sóbrio, cheio de números e fontes, com tese explícita e conclusão com frase de impacto. Use SEMPRE que o usuário pedir para escrever, rascunhar, revisar, reestruturar ou planejar um artigo, post de blog, análise crítica, benchmark, review, tutorial, guia, anúncio de projeto ou análise de polêmica técnica em PT-BR com voz pessoal e opinativa, ou quando pedir para transformar um texto acadêmico ou relatório em artigo de blog. Também use para gerar frontmatter Hugo (title, description, tags) e o esqueleto de um post.
 ---
 

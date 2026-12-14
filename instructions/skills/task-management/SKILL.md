@@ -1,5 +1,5 @@
 ---
-name: gestao-de-tarefas
+name: task-management
 description: Onde cada tarefa entra nas issues do repositório — área, tipo, prioridade, prazo e marcadores —, quando capturar, quando fechar e quando não criar nada. Use ao registrar qualquer coisa que precise ser feita, ao decidir a prioridade de algo, ao fechar tarefa, ao perguntar "o que eu tenho para fazer", ou antes de escrever pendência em qualquer outro lugar.
 ---
 

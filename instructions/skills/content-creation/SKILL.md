@@ -1,5 +1,5 @@
 ---
-name: criacao-de-conteudo
+name: content-creation
 description: O ciclo completo de um post — pauta, seleção, rascunho, revisão em quatro gates, aval, publicação e medição. Use quando ele pedir "escreve o post da semana", "rascunha um post sobre X", "revisa esse texto", "o que publico essa semana", quando algo acontecer que vira pauta, ou na quinta-feira do ciclo semanal.
 ---
 

@@ -1,4 +1,4 @@
-# Servidor MCP do Personal OS. Uma instância por workspace.
+# Personal OS MCP server. One instance per workspace.
 #   docker build -t personal-os-engine .
 FROM python:3.12-slim
 
@@ -9,15 +9,15 @@ RUN pip install --no-cache-dir uv==0.11.6 \
 WORKDIR /engine
 ENV UV_LINK_MODE=copy UV_COMPILE_BYTECODE=1 UV_PYTHON_DOWNLOADS=never
 
-# Dependências primeiro: a camada só muda quando o lock muda.
+# Dependencies first: this layer only changes when the lock changes.
 COPY compat/.claude/scripts/pyproject.toml compat/.claude/scripts/uv.lock compat/.claude/scripts/.python-version compat/.claude/scripts/
 RUN uv sync --frozen --no-dev --project compat/.claude/scripts
 
 COPY . /engine
-# Arquivos copiados com modo restrito no host precisam ser legíveis pelo usuário do serviço.
+# Files copied with a restrictive mode on the host must be readable by the service user.
 RUN chmod -R a+rX /engine
 
-# O vault e os dados locais chegam por volume; nada de dado mora na imagem.
+# The vault and local data arrive as volumes; no data lives in the image.
 ENV SECOND_BRAIN_ROOT=/vault \
     SECOND_BRAIN_DATA_DIR=/runtime/data \
     SECOND_BRAIN_MODELS_DIR=/runtime/models \

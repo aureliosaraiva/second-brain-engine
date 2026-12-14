@@ -1,5 +1,5 @@
 ---
-name: nota-de-reuniao
+name: meeting-notes
 description: Captura, classifica e indexa uma reunião a partir das atas que já existem (Gemini no Drive + página no Notion), casando as duas fontes. Use quando ele pedir "nota de reunião", "resumo da call", "ata", "o que ficou da reunião com X", ou depois de uma reunião que precisa ficar registrada.
 ---
 

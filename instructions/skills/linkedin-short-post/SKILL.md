@@ -1,5 +1,5 @@
 ---
-name: post-curto-linkedin
+name: linkedin-short-post
 description: Escreve posts curtos para o LinkedIn em português do Brasil (500 a 1.300 caracteres), com gancho dentro do corte do "ver mais", voz em primeira pessoa, direta, sóbria e com dados concretos, sem clichês de LinkedIn. Use SEMPRE que o usuário pedir um post, publicação, texto, chamada ou divulgação para o LinkedIn, inclusive para transformar artigo, TFM, benchmark, projeto, lançamento, conquista, aprendizado ou opinião técnica em post, mesmo que não diga "curto". Também use para revisar ou encurtar um post de LinkedIn existente.
 ---
 

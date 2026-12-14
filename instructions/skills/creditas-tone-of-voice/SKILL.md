@@ -1,5 +1,5 @@
 ---
-name: creditas-tomevoz
+name: creditas-tone-of-voice
 description: |
   Enforces Creditas' voice and tone guidelines across all written output — Slack messages, documents, presentations, emails, artifacts, suggested communications, code review comments, onboarding materials, and any text meant for human readers. Covers three languages: Brazilian Portuguese (default), English, and Spanish.
   MANDATORY TRIGGERS: Use this skill whenever producing or reviewing any written content at Creditas — messages, announcements, reports, memos, slides, emails, support replies, incident communications, onboarding materials, or any artifact containing prose. If the output has words a person will read, this skill applies. Even if the user doesn't mention "tone" or "voice", apply these guidelines automatically to everything you write for or on behalf of someone at Creditas.
