@@ -33,6 +33,8 @@ EXPECTED_TOOLS = (
     "meeting_capture_begin", "meeting_capture_candidates", "meeting_capture_finish",
     "daily_log_append", "note_create", "note_edit", "inbox_list", "inbox_mark_triaged", "run_record", "index_refresh",
     "release_capture_plan", "release_channels_register", "release_messages_ingest", "finance_pending", "finance_collect",
+    "task_draft", "task_update_draft", "tasks_board_refresh", "ledger_snapshot_load", "ledger_queue", "ledger_outbox",
+    "ledger_outbox_discard", "finance_summary", "notify_preview", "notify_owner",
 )
 
 
@@ -165,6 +167,18 @@ async def session() -> None:
                     check("finance_collect refuses an unknown upload", "unknown upload id" in await call("finance_collect", source="nubank", attachments=[{"upload_id": "f" * 32, "message_id": "abc123"}]))
                     check("finance_pending refuses an unknown source", "unknown source" in await call("finance_pending", source="itau", messages=[{"id": "abc123"}]))
                     check("release_capture_plan does not exist in personal", "work workspace" in await call("release_capture_plan"))
+
+                draft = await call("task_draft", title="Smoke test", area="cerebro", kind="ideia")
+                check("task_draft answers an issue to create, with the field block", '"labels"' in draft and "sb:campos" in draft, draft[:160])
+                check("task_draft refuses an unknown area", "is not an area" in await call("task_draft", title="Smoke test", area="smoke"))
+                check("tasks_board_refresh refuses issues without a number", "each issue needs" in await call("tasks_board_refresh", issues=[{"title": "x"}]))
+                check("notify_preview formats without sending", "<b>" in await call("notify_preview", text="## Smoke\n- test"))
+                check("notify_owner refuses an empty message or is not configured", (await call("notify_owner", text=" ")).startswith("refused"))
+                if work:
+                    check("ledger_outbox does not exist in work", "personal workspace" in await call("ledger_outbox"))
+                else:
+                    check("ledger_outbox answers the queue", '"writes"' in await call("ledger_outbox"))
+                    check("ledger_queue refuses an unknown source", "unknown source" in await call("ledger_queue", source="itau"))
 
                 meeting = dict(source="notion", source_id="a" * 32, title="Smoke test", created_at="2026-12-11T10:00:00Z",
                                content="must not be stored " * 20)

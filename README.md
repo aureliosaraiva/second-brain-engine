@@ -11,8 +11,8 @@ Everything in this repository is named in English: tools, parameters, functions,
 
 ## Layout
 
-- `server/app.py`: the MCP server over HTTP. `server/policy.py`: the rules every tool call goes through. `server/domain.py`: read-only domain tools. `server/ingestion.py`: original documents entering the vault. `server/meetings.py`: meetings from the recording sources. `server/capture.py`: the capture cursor. `server/knowledge.py`: the daily log, notes, inbox and run record. `server/collectors.py` and `server/bridge.py`: Slack releases and finance, over the legacy CLIs. `server/uploads.py`: files sent over HTTP. `server/confirm.py`: confirmation by two identical deliveries. `server/versioning.py`: commits made by the engine.
-- `server/test_policy.py`, `server/test_ingestion.py`, `server/test_meetings.py`, `server/test_capture.py`, `server/test_knowledge.py`, `server/test_collectors.py`, `server/test_versioning.py`: offline, on temporary vaults. `server/smoke_test.py`: authentication, tool list, per-workspace instructions, access limits and policy refusals; writes nothing. `server/write_test.py`: the write path, for throwaway clones only.
+- `server/app.py`: the MCP server over HTTP. `server/policy.py`: the rules every tool call goes through. `server/domain.py`: read-only domain tools. `server/ingestion.py`: original documents entering the vault. `server/meetings.py`: meetings from the recording sources. `server/capture.py`: the capture cursor. `server/knowledge.py`: the daily log, notes, inbox and run record. `server/collectors.py` and `server/bridge.py`: Slack releases and finance, over the legacy CLIs. `server/uploads.py`: files sent over HTTP. `server/confirm.py`: confirmation by two identical deliveries. `server/effects.py` and `server/tasks_cli.py`: tasks, the ledger hand-off and the owner notification. `server/versioning.py`: commits made by the engine.
+- `server/test_policy.py`, `server/test_ingestion.py`, `server/test_meetings.py`, `server/test_capture.py`, `server/test_knowledge.py`, `server/test_collectors.py`, `server/test_effects.py`, `server/test_versioning.py`: offline, on temporary vaults. `server/smoke_test.py`: authentication, tool list, per-workspace instructions, access limits and policy refusals; writes nothing. `server/write_test.py`: the write path, for throwaway clones only.
 - `instructions/`: procedures served to agents and the index of which workspace sees each.
 - `compat/`: legacy code, same relative layout as before. See `compat/PROVENANCE.md`.
 - `Dockerfile`, `docker-compose.yml`: image and local run, one container per workspace.
@@ -31,6 +31,9 @@ Agents are MCP clients and they trigger the work; the engine has no scheduler. N
 | Writing | `capture_create` (a note for the inbox), `document_ingest` (an original document, unchanged), `meeting_ingest` (a meeting from Gemini or Notion, work only); all committed by the engine |
 | Releases (work only) | `release_capture_plan`, `release_channels_register`, `release_messages_ingest` |
 | Finance (personal only) | `finance_pending`, `finance_collect` |
+| Tasks | `task_draft`, `task_update_draft`, `tasks_board_refresh` |
+| Ledger (personal only) | `ledger_snapshot_load`, `ledger_queue`, `ledger_outbox`, `ledger_outbox_discard`, `finance_summary` |
+| Notification | `notify_preview`, `notify_owner` (the only tool with an external effect) |
 | Knowledge | `daily_log_append`, `note_create`, `note_edit`, `inbox_list`, `inbox_mark_triaged`, `run_record`, `index_refresh` |
 | Meeting capture (work only) | `meeting_capture_begin`, `meeting_capture_candidates`, `meeting_capture_finish` |
 
@@ -38,7 +41,7 @@ Agents are MCP clients and they trigger the work; the engine has no scheduler. N
 
 The rules that used to be Claude Code hooks in the vault are enforced by the server (`server/policy.py`), so they hold for any agent:
 
-- Every tool is published through `policy.tool` with a declared effect: `read`, `write` (the vault) or `external` (anything reaching a third party). No `external` tool can be registered yet: there is no rule for sending, publishing, deleting or sharing, and the server fails closed until one is written.
+- Every tool is published through `policy.tool` with a declared effect: `read`, `write` (the vault) or `external` (anything reaching outside). An `external` tool is refused at registration unless it is listed in `EXTERNAL_RULES` with the rule that makes it acceptable and a daily limit. The list has one entry, `notify_owner`: it reaches only the owner's own chat and has no recipient parameter. Sending, publishing, deleting and sharing stay with the agent's own connectors.
 - A writing tool only touches the area it owns (`WRITE_AREAS`), never the other workspace's memory, `memory/SOUL.md`, `workspace/` or `.git/`, and never through a link that leaves the vault.
 - Notes and text documents are scanned for credentials before being stored; a match is refused and reported by label, never echoed.
 - Every call is appended to `<data dir>/audit.ndjson` (outside the vault) with tool, effect, client, outcome, duration and argument sizes, never argument content. A write leaves a `started` line first and is refused when the log cannot be written.
@@ -92,6 +95,14 @@ Personal on `127.0.0.1:8811`, work on `127.0.0.1:8812`, path `/mcp`. `docker-com
 1. `SECOND_BRAIN_ROOT`, when set;
 2. the vault containing the current directory (recognised by `workspace/config.env`);
 3. the code tree itself, the legacy layout.
+
+## Effects outside the vault
+
+`server/effects.py`. The engine holds no connector credential, so for tasks and the ledger it owns the format and the bookkeeping and the agent performs the write.
+
+- **Tasks** are GitHub issues in the repository named by `SECOND_BRAIN_TASKS_REPO`. `task_draft` answers the exact title, body and labels of the issue to create (taxonomy, required sections and the `sb:campos` field block come from the legacy task module, through `server/tasks_cli.py`); `task_update_draft` answers the new body for a change of fields. The agent writes with its GitHub connector, lists the open issues and gives them to `tasks_board_refresh`, which regenerates `memory/tarefas.md` and commits.
+- **Ledger** (personal): the agent exports the spreadsheet as xlsx, uploads it and calls `ledger_snapshot_load`; `ledger_queue` queues the writes for a source; `ledger_outbox` answers them, in order, for the agent to execute with its spreadsheet connector; a second snapshot with `after_write=true` checks every touched cell. Snapshot and queue live in `<data dir>/planilha`. `finance_summary` regenerates the aggregate note of a source in the vault. Not proven with the real spreadsheet yet.
+- **Notification**: `notify_owner` sends a short notice to the owner's Telegram chat (the chat linked in `state/telegram.json`). It is refused unless `TELEGRAM_BOT` is in the server's environment (`../runtime/<workspace>.env`), is capped at 40 a day and is recorded in the audit log. No real message was sent in testing.
 
 ## Uploads
 

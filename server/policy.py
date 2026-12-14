@@ -56,6 +56,8 @@ WRITE_AREAS: dict[str, tuple[str, ...]] = {
     "run_record": ("state/{profile}/runs.ndjson",),
     "release_channels_register": ("state/trabalho/releases-canais.json",),
     "release_messages_ingest": ("_raw/releases/", "_normalized/releases/", "memory/trabalho/releases/", "state/trabalho/releases-canais.json"),
+    "tasks_board_refresh": ("memory/tarefas.md",),
+    "finance_summary": ("memory/pessoal/financas/", "_raw/manifest.ndjson"),
     "finance_collect": ("_raw/financas/", "_raw/manifest.ndjson", "_normalized/financas/", "memory/pessoal/financas/"),
 }
 
@@ -64,6 +66,16 @@ WRITE_AREAS: dict[str, tuple[str, ...]] = {
 WORKSPACE_AREAS: dict[str, dict[str, tuple[str, ...]]] = {
     "note_create": {"personal": ("memory/conteudo/", "memory/respostas/")},
     "note_edit": {"personal": ("memory/conteudo/", "memory/respostas/")},
+}
+
+# The only tools allowed to reach outside the vault, each with the rule that
+# makes it acceptable and how many times a day it may succeed. Anything else
+# declared "external" is refused at registration.
+EXTERNAL_RULES: dict[str, dict] = {
+    "notify_owner": {
+        "rule": "reaches only the owner's own chat; the tool has no recipient parameter",
+        "daily_limit": 40,
+    },
 }
 
 # Never written by a tool, whatever its area says. The identity document changes
@@ -165,6 +177,19 @@ def audit(record: dict) -> None:
             handle.write(line + "\n")
 
 
+def _succeeded_today(tool: str) -> int:
+    """How many times a tool ended 'ok' today (UTC), from the audit log. Unreadable log counts as the limit."""
+    path = audit_path()
+    if not path.is_file():
+        return 0
+    today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    try:
+        return sum(1 for line in path.read_text(encoding="utf-8").splitlines()
+                   if f'"tool": "{tool}"' in line and '"outcome": "ok"' in line and f'"at": "{today}' in line)
+    except OSError:
+        return 10 ** 9
+
+
 def client_name(ctx) -> str:
     """Name and version the MCP client declared when it connected, or 'unknown'."""
     try:
@@ -199,15 +224,14 @@ def tool(server, *, effect: str, description: str):
     """Publish a tool with a declared effect, under the rules above."""
     if effect not in EFFECTS:
         raise ValueError(f"unknown effect '{effect}'; use one of {EFFECTS}")
-    if effect == "external":
-        raise PolicyError(
-            "no tool with an external effect can be registered: the server has no rule "
-            "for external effects yet (sending, publishing, deleting, sharing)."
-        )
-
     def decorate(fn):
         name = fn.__name__.removesuffix("_tool")  # lets a module keep a plain function of the same name
         fn.__name__ = name
+        if effect == "external" and name not in EXTERNAL_RULES:
+            raise PolicyError(
+                f"'{name}' cannot be registered with an external effect: the server has no rule for it. "
+                "Sending, publishing, deleting and sharing stay with the agent's own connectors."
+            )
         signature = inspect.signature(fn)
         REGISTRY[name] = effect
 
@@ -219,7 +243,7 @@ def tool(server, *, effect: str, description: str):
 
             def finish(outcome: str) -> None:
                 record = {**base, "outcome": outcome, "ms": int((time.monotonic() - started) * 1000)}
-                if effect == "write":
+                if effect in ("write", "external"):
                     audit(record)
                     return
                 try:
@@ -227,15 +251,21 @@ def tool(server, *, effect: str, description: str):
                 except OSError:
                     pass  # a read is not refused because the log is unavailable
 
-            if effect == "write":
-                if not os.access(vault_root(), os.W_OK):
-                    return "refused: this server serves the workspace read-only."
+            if effect == "external" and _succeeded_today(name) >= EXTERNAL_RULES[name]["daily_limit"]:
+                finish("refused")
+                return f"refused: '{name}' reached its limit of {EXTERNAL_RULES[name]['daily_limit']} a day."
+            if effect == "write" and not os.access(vault_root(), os.W_OK):
+                return "refused: this server serves the workspace read-only."
+            if effect in ("write", "external"):
                 try:
                     audit({**base, "outcome": "started"})
                 except OSError:
                     return "refused: the audit log cannot be written, and nothing is written without a record."
             try:
                 result = fn(*args, **kwargs)
+                if effect == "external" and isinstance(result, str) and result.startswith("failed"):
+                    finish("failed")
+                    return result
             except PolicyError as refusal:
                 result = f"refused: {refusal}"
             except BaseException:

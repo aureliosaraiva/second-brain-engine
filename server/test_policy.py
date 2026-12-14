@@ -58,10 +58,29 @@ class PolicyCase(unittest.TestCase):
 
 
 class Effects(PolicyCase):
-    def test_external_effect_cannot_be_registered(self):
+    def test_an_external_effect_without_a_rule_cannot_be_registered(self):
         with self.assertRaises(policy.PolicyError):
-            policy.tool(self.server, effect="external", description="sends something")
+            @policy.tool(self.server, effect="external", description="sends something")
+            def send_to_anyone(recipient: str, text: str) -> str:
+                return "sent"
         self.assertEqual(self.server.tools, {})
+
+    def test_an_external_effect_with_a_rule_is_audited_and_capped_per_day(self):
+        self.addCleanup(policy.EXTERNAL_RULES.pop, "sample_notice", None)
+        policy.EXTERNAL_RULES["sample_notice"] = {"rule": "test", "daily_limit": 2}
+        outcomes = iter(["sent", "failed: network", "sent", "sent"])
+
+        @policy.tool(self.server, effect="external", description="x")
+        def sample_notice(text: str) -> str:
+            return next(outcomes)
+
+        call = self.server.tools["sample_notice"]
+        self.assertEqual([call(text="a"), call(text="b"), call(text="c")], ["sent", "failed: network", "sent"])
+        self.assertIn("limit of 2 a day", call(text="d"))
+        self.assertEqual([l["outcome"] for l in self.audit_lines()], ["started", "ok", "started", "failed", "started", "ok", "refused"])
+        self.data.rename(self.data.with_name("moved"))
+        self.data.write_text("a file where the folder should be")
+        self.assertTrue(call(text="e").startswith("refused"))
 
     def test_unknown_effect_is_an_error(self):
         with self.assertRaises(ValueError):

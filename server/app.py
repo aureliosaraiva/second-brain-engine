@@ -39,6 +39,7 @@ from sb_paths import data_dir, vault_root  # noqa: E402
 import capture  # noqa: E402
 import collectors  # noqa: E402
 import domain  # noqa: E402
+import effects  # noqa: E402
 import ingestion  # noqa: E402
 import knowledge  # noqa: E402
 import meetings  # noqa: E402
@@ -282,6 +283,7 @@ meetings.register(server)
 capture.register(server)
 knowledge.register(server)
 collectors.register(server)
+effects.register(server)
 domain.register(server)
 
 
