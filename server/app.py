@@ -118,6 +118,10 @@ def instrucao_ler(nome: str, arquivo: str = "SKILL.md") -> str:
     return dados.decode("utf-8", errors="replace")
 
 
+import dominio  # noqa: E402
+
+dominio.registrar(servidor)
+
 # A captura do legado gravava e chamava o sync.sh. Aqui quem versiona é o engine:
 # a ferramenta original é substituída por uma que grava e faz o commit.
 servidor.remove_tool("cofre_anotar")

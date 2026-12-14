@@ -77,6 +77,28 @@ async def sessao() -> None:
                 caso("cofre_ler recusa travessia para _raw", fora.is_error or "manifest" not in texto(fora)[:2000] or "fora" in texto(fora).lower(), texto(fora)[:120])
                 cru = await s.call_tool("cofre_ler", {"caminho": "_raw/manifest.ndjson"})
                 caso("cofre_ler recusa _raw direto", cru.is_error or "ingestao" not in texto(cru), texto(cru)[:120])
+                # ferramentas de domínio
+                secoes = json.loads(texto(await s.call_tool("memoria_secoes", {})))
+                caso("memoria_secoes lista seções", len(secoes) >= 3)
+                caso("memoria_secao devolve uma seção", texto(await s.call_tool("memoria_secao", {"titulo": secoes[0]["secao"][:12]})).startswith("## "))
+                quadro = texto(await s.call_tool("tarefas_quadro", {"secao": "atencao"}))
+                caso("tarefas_quadro diz quando o espelho foi gerado", quadro.startswith("espelho gerado em "), quadro[:80])
+                caso("tarefas_quadro recusa seção inválida", "seção inválida" in texto(await s.call_tool("tarefas_quadro", {"secao": "../x"})))
+                faltas = texto(await s.call_tool("execucoes_faltas", {"dias": 2}))
+                caso("execucoes_faltas devolve JSON", faltas.strip().startswith("{") and "faltas" in faltas, faltas[:120])
+                inv = texto(await s.call_tool("ingestao_status", {}))
+                caso("ingestao_status responde", len(inv) > 20 and "não foi possível" not in inv, inv[:120])
+                caso("nota_vizinhos recusa nome inválido", "inválido" in texto(await s.call_tool("nota_vizinhos", {"nota": "../../etc/passwd"})))
+                reun = texto(await s.call_tool("reunioes_do_dia", {"data": "2026-12-11"}))
+                dec = texto(await s.call_tool("decisoes_listar", {"limite": 3}))
+                if info["perfil"] == "trabalho":
+                    caso("reunioes_do_dia devolve as reuniões", '"reunioes"' in reun, reun[:120])
+                    caso("decisoes_listar devolve decisões", "decisão(ões)" in dec, dec[:120])
+                else:
+                    caso("reunioes_do_dia não existe no pessoal", "só existe no workspace de trabalho" in reun, reun[:120])
+                    caso("decisoes_listar responde sem inventar", "decis" in dec.lower(), dec[:120])
+                caso("reunioes_do_dia recusa data inválida ou explica", "inválida" in texto(await s.call_tool("reunioes_do_dia", {"data": "11/12/2026; ls"})) or info["perfil"] != "trabalho")
+
                 dentro = await s.call_tool("cofre_ler", {"caminho": "memory/SOUL.md"})
                 caso("cofre_ler abre nota permitida", not dentro.is_error and len(texto(dentro)) > 200)
 

@@ -20,7 +20,18 @@ Código do Personal OS: ingestão, parsers, ledger, tarefas, grafo, busca, sync,
 
 Os agentes são clientes MCP. Nenhum deles roda dentro de um vault, e os vaults não têm código nem configuração de assistente. Cada instância do servidor atende um workspace: recebe o vault montado em `/vault`, lê o perfil de `workspace/config.env` e exige `Authorization: Bearer <token>`. As regras de acesso ficam no servidor e por isso valem para qualquer agente.
 
-Ferramentas hoje: `workspace_info`, `instrucoes_listar`, `instrucao_ler`, `cofre_status`, `cofre_buscar`, `cofre_ler`, `cofre_contexto`, `cofre_anotar`.
+Ferramentas hoje (16):
+
+| Grupo | Ferramentas |
+|---|---|
+| Workspace e instruções | `workspace_info`, `instrucoes_listar`, `instrucao_ler` |
+| Busca e leitura de notas | `cofre_status`, `cofre_buscar`, `cofre_ler`, `cofre_contexto` |
+| Memória consolidada | `memoria_secoes`, `memoria_secao`, `decisoes_listar` |
+| Trabalho do dia | `reunioes_do_dia` (só trabalho), `tarefas_quadro`, `execucoes_faltas` |
+| Contexto e inventário | `nota_vizinhos`, `ingestao_status` |
+| Escrita | `cofre_anotar` (caixa de entrada, com commit do engine) |
+
+As de domínio ficam em `server/dominio.py`: validam os argumentos e reaproveitam os CLIs de `compat/`, sem expor arquivo nem comando ao agente.
 
 ### Rodar localmente
 
