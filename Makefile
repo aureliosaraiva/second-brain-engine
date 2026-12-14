@@ -4,7 +4,7 @@ SHELL := /bin/bash
 .DEFAULT_GOAL := help
 PY := compat/.claude/scripts/.venv/bin/python
 
-.PHONY: help test deploy verify local plugin plugin-chatgpt token-rotate token-copy telegram-token deploy-key reload connections disconnect
+.PHONY: help test deploy verify local plugin plugin-chatgpt token-rotate token-copy telegram-token deploy-key reload restart connections disconnect
 
 help: ## Lists the targets
 	@grep -hE '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) \
@@ -21,6 +21,8 @@ verify: ## Checks the remote server: health, authentication and the smoke test
 	tools/verify.sh
 
 WS ?= personal
+# restart acts on every workspace unless one is named (WS=... or the -work/-personal suffix).
+WS_ONLY = $(if $(filter command line,$(origin WS)),$(WS))
 
 # Shortcuts: any target that takes WS also answers with the workspace as a suffix,
 # as in "make token-copy-work" or "make connections-personal".
@@ -44,6 +46,9 @@ deploy-key: ## Stores the vault deploy key of WS (KEY=<private key file>), reloa
 
 reload: ## The instance reads the secrets again and recreates the containers
 	@tools/remote.sh reload
+
+restart: ## Restarts the engine containers on the instance; WS=<workspace> (or restart-work) restarts only that one
+	@tools/remote.sh restart $(WS_ONLY)
 
 connections: ## Clients approved through OAuth on WS
 	@tools/remote.sh connections $(WS)

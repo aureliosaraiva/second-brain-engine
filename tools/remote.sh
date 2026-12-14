@@ -6,6 +6,7 @@
 #   tools/remote.sh telegram       [workspace]         asks for the bot token, then reload
 #   tools/remote.sh deploy-key     <private key file> [workspace]   vault deploy key, then reload
 #   tools/remote.sh reload                             the instance reads the secrets again and recreates the containers
+#   tools/remote.sh restart        [workspace]         restarts the engine container(s); no workspace: all of them
 #   tools/remote.sh connections    [workspace]         clients approved through OAuth
 #   tools/remote.sh disconnect     <client id> [workspace]
 #
@@ -18,7 +19,7 @@ cd "$(dirname "$0")/.."
 source tools/common.sh
 
 ACTION="${1:-}"
-[ -n "$ACTION" ] || { sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
+[ -n "$ACTION" ] || { sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
 shift
 
 REGION="$(output personal_os_ecr_repository_url | cut -d. -f4)"
@@ -98,6 +99,20 @@ case "$ACTION" in
   reload)
     reload
     ;;
+  restart)
+    WS="${1:-}"
+    [ -z "$WS" ] || [[ "$WS" =~ ^[a-z0-9-]+$ ]] || { echo "invalid workspace: $WS"; exit 2; }
+    INSTANCE="$(output personal_os_instance_id)"
+    if [ -n "$WS" ]; then TARGET="engine-$WS"; else TARGET='$(docker ps -a --format {{.Names}} | grep ^engine-)'; fi
+    echo ">> restart ${WS:-all engines} on $INSTANCE"
+    COMMAND="$(aws ssm send-command --region "$REGION" --instance-ids "$INSTANCE" \
+      --document-name AWS-RunShellScript --comment "personal-os restart ${WS:-all}" \
+      --parameters "commands=[\"docker restart $TARGET\",\"docker ps --format '{{.Names}}\\t{{.Status}}'\"]" \
+      --query Command.CommandId --output text)"
+    aws ssm wait command-executed --region "$REGION" --command-id "$COMMAND" --instance-id "$INSTANCE" || true
+    aws ssm get-command-invocation --region "$REGION" --command-id "$COMMAND" --instance-id "$INSTANCE" \
+      --query '[Status,StandardOutputContent,StandardErrorContent]' --output text
+    ;;
   connections)
     WS="${1:-personal}"
     call "$WS" "$(endpoint "$WS")/oauth/clients" | python3 -c '
@@ -115,6 +130,6 @@ for r in rows:
     call "$WS" -X POST -G --data-urlencode "client_id=$CLIENT" "$(endpoint "$WS")/oauth/revoke"; echo
     ;;
   *)
-    echo "unknown action: $ACTION"; sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; exit 2
+    echo "unknown action: $ACTION"; sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'; exit 2
     ;;
 esac
