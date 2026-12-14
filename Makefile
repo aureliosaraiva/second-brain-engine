@@ -22,10 +22,18 @@ verify: ## Checks the remote server: health, authentication and the smoke test
 
 WS ?= personal
 
-token-rotate: ## New server token for WS, then the instance reloads
+# Shortcuts: any target that takes WS also answers with the workspace as a suffix,
+# as in "make token-copy-work" or "make connections-personal".
+%-work:
+	@$(MAKE) --no-print-directory $* WS=work
+
+%-personal:
+	@$(MAKE) --no-print-directory $* WS=personal
+
+token-rotate: ## New server token for WS (default personal; or token-rotate-work), then the instance reloads
 	@tools/remote.sh token-rotate $(WS)
 
-token-copy: ## Server token of WS to the clipboard (for the approval page)
+token-copy: ## Server token of WS to the clipboard (token-copy-work for the work one)
 	@tools/remote.sh token-copy $(WS)
 
 telegram-token: ## Asks for the Telegram bot token of WS, stores it, reloads
