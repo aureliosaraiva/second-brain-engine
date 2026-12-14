@@ -4,21 +4,21 @@
 #   tools/deploy.sh                 # deploys the current commit
 #   INSTANCE_ID=i-... ECR=<account>.dkr.ecr.<region>.amazonaws.com/personal-os-engine tools/deploy.sh
 #
-# INSTANCE_ID and ECR default to the outputs of the personal-os stack in
+# INSTANCE_ID and ECR default to the outputs of the infra stack in
 # terraform-awsroot (TERRAFORM_DIR). Needs AWS credentials for that account and
 # a clean, pushed working tree: what runs must match a commit on the remote.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-TERRAFORM_DIR="${TERRAFORM_DIR:-../terraform-awsroot/personal-os}"
+TERRAFORM_DIR="${TERRAFORM_DIR:-../terraform-awsroot/infra}"
 PLATFORM="${PLATFORM:-linux/arm64}"
 
 [ -z "$(git status --porcelain)" ] || { echo "uncommitted changes: commit first"; exit 1; }
 [ -z "$(git log --oneline '@{u}'..HEAD 2>/dev/null)" ] || { echo "unpushed commits: push first"; exit 1; }
 
 output() { terraform -chdir="$TERRAFORM_DIR" output -raw "$1"; }
-ECR="${ECR:-$(output ecr_repository_url)}"
-INSTANCE_ID="${INSTANCE_ID:-$(output instance_id)}"
+ECR="${ECR:-$(output personal_os_ecr_repository_url)}"
+INSTANCE_ID="${INSTANCE_ID:-$(output personal_os_instance_id)}"
 REGION="$(echo "$ECR" | cut -d. -f4)"
 TAG="$(git rev-parse --short HEAD)"
 
