@@ -11,8 +11,8 @@ Everything in this repository is named in English: tools, parameters, functions,
 
 ## Layout
 
-- `server/app.py`: the MCP server over HTTP. `server/policy.py`: the rules every tool call goes through. `server/domain.py`: read-only domain tools. `server/ingestion.py`: original documents entering the vault. `server/meetings.py`: meetings from the recording sources. `server/capture.py`: the capture cursor. `server/versioning.py`: commits made by the engine.
-- `server/test_policy.py`, `server/test_ingestion.py`, `server/test_meetings.py`, `server/test_capture.py`, `server/test_versioning.py`: offline, on temporary vaults. `server/smoke_test.py`: authentication, tool list, per-workspace instructions, access limits and policy refusals; writes nothing. `server/write_test.py`: the write path, for throwaway clones only.
+- `server/app.py`: the MCP server over HTTP. `server/policy.py`: the rules every tool call goes through. `server/domain.py`: read-only domain tools. `server/ingestion.py`: original documents entering the vault. `server/meetings.py`: meetings from the recording sources. `server/capture.py`: the capture cursor. `server/knowledge.py`: the daily log, notes, inbox and run record. `server/versioning.py`: commits made by the engine.
+- `server/test_policy.py`, `server/test_ingestion.py`, `server/test_meetings.py`, `server/test_capture.py`, `server/test_knowledge.py`, `server/test_versioning.py`: offline, on temporary vaults. `server/smoke_test.py`: authentication, tool list, per-workspace instructions, access limits and policy refusals; writes nothing. `server/write_test.py`: the write path, for throwaway clones only.
 - `instructions/`: procedures served to agents and the index of which workspace sees each.
 - `compat/`: legacy code, same relative layout as before. See `compat/PROVENANCE.md`.
 - `Dockerfile`, `docker-compose.yml`: image and local run, one container per workspace.
@@ -29,6 +29,7 @@ Agents are MCP clients and they trigger the work; the engine has no scheduler. N
 | Daily work | `meetings_by_day` and `meetings_awaiting_confirmation` (work only), `tasks_board`, `runs_missing` |
 | Context and inventory | `note_links`, `ingestion_status`, `ingestion_pending` |
 | Writing | `capture_create` (a note for the inbox), `document_ingest` (an original document, unchanged), `meeting_ingest` (a meeting from Gemini or Notion, work only); all committed by the engine |
+| Knowledge | `daily_log_append`, `note_create`, `note_edit`, `inbox_list`, `inbox_mark_triaged`, `run_record`, `index_refresh` |
 | Meeting capture (work only) | `meeting_capture_begin`, `meeting_capture_candidates`, `meeting_capture_finish` |
 
 ## Server policy
@@ -40,6 +41,17 @@ The rules that used to be Claude Code hooks in the vault are enforced by the ser
 - Notes and text documents are scanned for credentials before being stored; a match is refused and reported by label, never echoed.
 - Every call is appended to `<data dir>/audit.ndjson` (outside the vault) with tool, effect, client, outcome, duration and argument sizes, never argument content. A write leaves a `started` line first and is refused when the log cannot be written.
 - A refusal is answered as `refused: <reason>`.
+
+## Writing knowledge
+
+`server/knowledge.py`. An agent no longer edits files: it asks the engine, which decides where the text lands and commits.
+
+- `daily_log_append` appends one entry, dated in both timezones, to `memory/<profile>/daily/<date>.md`. Earlier entries are never changed.
+- `note_create` writes a curated note under `memory/<profile>/` (the personal workspace also has `memory/conteudo/` and `memory/respostas/`) and refuses a path that exists. `distills` marks original documents as distilled into that note, in the same commit.
+- `note_edit` replaces one exact passage that appears once, or appends. It is how the workspace consolidated memory (`MEMORY-<profile>.md`) changes. Out of reach: `memory/SOUL.md`, the root files shared by both vaults (`MEMORY.md`, `USER.md`, `HABITS.md`), daily logs, `HEARTBEAT.md` and generated indexes.
+- `inbox_list` and `inbox_mark_triaged` work the queue `capture_create` fills; triage records the destination and keeps the capture.
+- `run_record` appends the line that says a recurring job ran (`state/<profile>/runs.ndjson`, the legacy format `runs_missing` reads).
+- `index_refresh` updates the search index, which lives outside the vault.
 
 ## Ingesting documents
 

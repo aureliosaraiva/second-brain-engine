@@ -49,6 +49,18 @@ WRITE_AREAS: dict[str, tuple[str, ...]] = {
     "document_ingest": ("_raw/",),
     "meeting_ingest": ("_raw/reunioes/",),
     "meeting_capture_finish": ("state/trabalho/ciclo.json", "memory/trabalho/reunioes/indice"),
+    "daily_log_append": ("memory/{profile}/daily/",),
+    "note_create": ("memory/{profile}/",),
+    "note_edit": ("memory/{profile}/",),
+    "inbox_mark_triaged": ("00-Inbox/cowork/",),
+    "run_record": ("state/{profile}/runs.ndjson",),
+}
+
+# Extra areas a tool has in one workspace only. The personal vault keeps the
+# owner's writing at the memory root.
+WORKSPACE_AREAS: dict[str, dict[str, tuple[str, ...]]] = {
+    "note_create": {"personal": ("memory/conteudo/", "memory/respostas/")},
+    "note_edit": {"personal": ("memory/conteudo/", "memory/respostas/")},
 }
 
 # Never written by a tool, whatever its area says. The identity document changes
@@ -102,7 +114,8 @@ def refuse_secrets(text: str, what: str = "content") -> None:
 
 def check_write(tool: str, rel: str) -> Path:
     """Absolute path for a vault-relative write by this tool, or PolicyError."""
-    areas = WRITE_AREAS.get(tool)
+    areas = tuple(area.format(profile=profile()) for area in WRITE_AREAS.get(tool, ()))
+    areas += WORKSPACE_AREAS.get(tool, {}).get(workspace_name(), ())
     if not areas:
         raise PolicyError(f"the tool '{tool}' owns no writable area in the workspace.")
     root = vault_root().resolve()
@@ -190,7 +203,8 @@ def tool(server, *, effect: str, description: str):
         )
 
     def decorate(fn):
-        name = fn.__name__
+        name = fn.__name__.removesuffix("_tool")  # lets a module keep a plain function of the same name
+        fn.__name__ = name
         signature = inspect.signature(fn)
         REGISTRY[name] = effect
 

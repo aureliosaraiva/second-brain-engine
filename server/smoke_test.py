@@ -30,6 +30,7 @@ EXPECTED_TOOLS = (
     "decisions_list", "tasks_board", "note_links", "ingestion_status",
     "document_ingest", "ingestion_pending", "meeting_ingest", "meetings_awaiting_confirmation",
     "meeting_capture_begin", "meeting_capture_candidates", "meeting_capture_finish",
+    "daily_log_append", "note_create", "note_edit", "inbox_list", "inbox_mark_triaged", "run_record", "index_refresh",
 )
 
 
@@ -125,6 +126,17 @@ async def session() -> None:
                 other_side = dict(kind="account-statement", period="2026-11") if work else dict(kind="meeting-transcript", date="2026-12-11")
                 wrong = await call("document_ingest", **other_side, **doc)
                 check("document_ingest refuses a kind of the other workspace", wrong.startswith("refused") and "workspace" in wrong, wrong[:120])
+
+                inbox = json.loads(await call("inbox_list", limit=3))
+                check("inbox_list lists captures without content", "waiting" in inbox and all("content" not in c for c in inbox["captures"]), str(inbox)[:120])
+                check("note_create refuses the identity document", (await call("note_create", path="memory/SOUL.md", content="x")).startswith("refused"))
+                other_memory = "memory/pessoal/x.md" if work else "memory/trabalho/x.md"
+                check("note_create refuses the other workspace's memory", (await call("note_create", path=other_memory, content="x")).startswith("refused"))
+                check("note_edit refuses the shared root memory", (await call("note_edit", path="memory/MEMORY.md", new_text="x")).startswith("refused"))
+                check("note_edit refuses a passage that is not in the note", "was not found" in await call("note_edit", path=sections[0]["file"] if "/" in sections[0]["file"][7:] else sections[-1]["file"], new_text="x", old_text="smoke-test-passage-that-does-not-exist"))
+                check("daily_log_append refuses an old date", "last seven days" in await call("daily_log_append", heading="Smoke test", content="x", date="2020-01-01"))
+                check("run_record refuses an invalid result", "invalid result" in await call("run_record", task="smoke", result="done"))
+                check("inbox_mark_triaged refuses a path outside the inbox", (await call("inbox_mark_triaged", path="memory/SOUL.md", destination="x")).startswith("refused"))
 
                 meeting = dict(source="notion", source_id="a" * 32, title="Smoke test", created_at="2026-12-11T10:00:00Z",
                                content="must not be stored " * 20)
