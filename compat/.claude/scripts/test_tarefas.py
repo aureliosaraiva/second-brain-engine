@@ -18,6 +18,11 @@ Três casos merecem nome, porque cobrem defeito medido e não hipótese:
 
 from __future__ import annotations
 
+import os
+
+# Configuração do workspace usada pela suíte (lida no import de tarefas).
+os.environ.setdefault("SECOND_BRAIN_TASKS_REPO", "aureliosaraiva/second-brain")
+
 import argparse
 import io
 import json

@@ -22,6 +22,34 @@ SCRIPTS_DIR = Path(__file__).resolve().parent
 ENV_ROOT = "SECOND_BRAIN_ROOT"
 
 
+ENV_PREFIX = "SECOND_BRAIN_"
+CONFIG_REL = Path("workspace") / "config.env"
+
+
+def setting(name: str, default: str = "") -> str:
+    """Configuração do workspace (identificadores, nunca segredos).
+
+    Ordem: variável de ambiente `SECOND_BRAIN_<name>`; depois a linha
+    `SECOND_BRAIN_<name>=valor` de `<vault>/workspace/config.env`; depois o
+    padrão. O código não carrega identificador de planilha, canal ou
+    repositório: eles pertencem ao workspace.
+    """
+    chave = ENV_PREFIX + name
+    valor = os.environ.get(chave, "").strip()
+    if valor:
+        return valor
+    arquivo = vault_root() / CONFIG_REL
+    if arquivo.is_file():
+        for linha in arquivo.read_text(encoding="utf-8").splitlines():
+            linha = linha.strip()
+            if linha.startswith("#") or "=" not in linha:
+                continue
+            k, _, v = linha.partition("=")
+            if k.strip() == chave:
+                valor = v.strip().strip("\"'")
+    return valor or default
+
+
 def vault_root() -> Path:
     """Raiz do vault deste processo."""
     bruto = os.environ.get(ENV_ROOT, "").strip()

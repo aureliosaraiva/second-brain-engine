@@ -38,9 +38,13 @@ from zoneinfo import ZoneInfo
 # Configuração
 # ─────────────────────────────────────────────────────────────────────────────
 
-OWNER = "aureliosaraiva"
-REPO = "aureliosaraiva/second-brain"
-PROJECT_NUMBER = 1
+from sb_paths import setting  # noqa: E402
+
+# Repositório das issues e projeto: configuração do workspace
+# (SECOND_BRAIN_TASKS_REPO="dono/repo", SECOND_BRAIN_TASKS_PROJECT_NUMBER).
+REPO = setting("TASKS_REPO")
+OWNER = REPO.split("/")[0] if REPO else ""
+PROJECT_NUMBER = int(setting("TASKS_PROJECT_NUMBER", "1"))
 PROJETO_URL = f"https://github.com/users/{OWNER}/projects/{PROJECT_NUMBER}"
 
 TZ_CASA = ZoneInfo("Europe/Madrid")

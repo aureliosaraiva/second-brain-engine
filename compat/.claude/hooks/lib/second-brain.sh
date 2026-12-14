@@ -27,6 +27,17 @@ fi
 SB_CODE="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 export SECOND_BRAIN_ROOT="$SB_ROOT"
 
+# Configuração do workspace (identificadores, nunca segredos): a variável de
+# ambiente SECOND_BRAIN_<NOME> vence; depois <vault>/workspace/config.env.
+sb_setting() { # $1 = NOME sem o prefixo, $2 = padrão
+  local nome="SECOND_BRAIN_$1" v arq="$SB_ROOT/workspace/config.env"
+  v="${!nome:-}"
+  if [ -z "$v" ] && [ -f "$arq" ]; then
+    v="$(sed -nE "s/^[[:space:]]*${nome}[[:space:]]*=[[:space:]]*//p" "$arq" | tail -1 | sed -E "s/^[\"']//; s/[\"'][[:space:]]*\$//")"
+  fi
+  printf '%s' "${v:-${2:-}}"
+}
+
 SB_MEMORY="$SB_ROOT/memory"
 SB_DATA="$SB_ROOT/.claude/data"
 # .claude/data/ é gitignored e, na cloud, zera a cada sessão. Fica aqui só o que

@@ -20,6 +20,10 @@ set -uo pipefail
 RAIZ="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 HOOKS="$RAIZ/.claude/hooks"
 export CLAUDE_PROJECT_DIR="$RAIZ"
+# Identificadores do workspace: valores de teste, nunca os reais.
+export SECOND_BRAIN_SLACK_SELF_DM=D0SELFDM1
+export SECOND_BRAIN_LEDGER_ID=1FAKEledgerFAKEledgerFAKEledgerFAKEledger000
+export SECOND_BRAIN_TASKS_REPO=aureliosaraiva/second-brain
 
 VERBOSO=""
 [ "${1:-}" = "-v" ] && VERBOSO=1
@@ -119,10 +123,10 @@ titulo "guard-mcp-action.sh — a exceção do self-DM (a única de envio)"
 # se eles passarem a falhar, o envio irrestrito voltou sem ninguém perceber.
 SB_SEND=mcp__claude_ai_Slack__slack_send_message
 
-verifica guard-mcp-action.sh allow "envio no self-DM (D64DTAQ5V)"     "$(p_mcp_ch $SB_SEND D64DTAQ5V)"
+verifica guard-mcp-action.sh allow "envio no self-DM (D0SELFDM1)"     "$(p_mcp_ch $SB_SEND D0SELFDM1)"
 verifica guard-mcp-action.sh deny  "envio em DM de terceiro"          "$(p_mcp_ch $SB_SEND D0OUTRO99)"
 verifica guard-mcp-action.sh deny  "envio em canal público"           "$(p_mcp_ch $SB_SEND C1234567890)"
-verifica guard-mcp-action.sh deny  "envio em group DM (prefixo C)"    "$(p_mcp_ch $SB_SEND C0B7TTZUD6F)"
+verifica guard-mcp-action.sh deny  "envio em group DM (prefixo C)"    "$(p_mcp_ch $SB_SEND C0GRUPODM01)"
 # Falha fechada: canal que não se consegue inspecionar é negado. Sem isto a
 # exceção deixa de ser uma exceção e vira a regra.
 verifica guard-mcp-action.sh deny  "envio sem channel_id"             "$(p_mcp $SB_SEND)"
@@ -130,13 +134,13 @@ verifica guard-mcp-action.sh deny  "envio sem channel_id"             "$(p_mcp $
 # user_id → channel exigiria uma chamada de rede dentro de um hook de segurança.
 verifica guard-mcp-action.sh deny  "envio endereçado por user_id"     "$(jq -cn --arg t "$SB_SEND" '{tool_name:$t,tool_input:{user_id:"U63MN6ENR"}}')"
 # Prefixo do self-DM não basta: comparação é igualdade, não casamento parcial.
-verifica guard-mcp-action.sh deny  "canal que começa com o self-DM"   "$(p_mcp_ch $SB_SEND D64DTAQ5V9)"
+verifica guard-mcp-action.sh deny  "canal que começa com o self-DM"   "$(p_mcp_ch $SB_SEND D0SELFDM19)"
 # A exceção é do Slack e de mais ninguém — o mesmo channel_id não abre o Gmail.
-verifica guard-mcp-action.sh deny  "Gmail send com channel do self-DM" "$(p_mcp_ch mcp__claude_ai_Gmail__send_message D64DTAQ5V)"
+verifica guard-mcp-action.sh deny  "Gmail send com channel do self-DM" "$(p_mcp_ch mcp__claude_ai_Gmail__send_message D0SELFDM1)"
 # schedule_message continua na `deny` do settings.json E negado aqui: mensagem
 # agendada dispara quando ninguém está olhando, que é o oposto do argumento da
 # exceção ("ele está do outro lado, agora").
-verifica guard-mcp-action.sh deny  "schedule_message no self-DM"      "$(p_mcp_ch mcp__claude_ai_Slack__slack_schedule_message D64DTAQ5V)"
+verifica guard-mcp-action.sh deny  "schedule_message no self-DM"      "$(p_mcp_ch mcp__claude_ai_Slack__slack_schedule_message D0SELFDM1)"
 # E o rascunho segue livre em qualquer canal: é o caminho aprovado de sempre.
 verifica guard-mcp-action.sh allow "draft em canal qualquer"          "$(p_mcp_ch ${SB_SEND}_draft C1234567890)"
 
@@ -206,7 +210,7 @@ for t in \
 do
   verifica guard-mcp-action.sh allow "permite $t" "$(p_mcp "$t")"
 done
-verifica guard-mcp-action.sh allow "self-DM com nome cloud"   "$(p_mcp_ch mcp__Slack__slack_send_message D64DTAQ5V)"
+verifica guard-mcp-action.sh allow "self-DM com nome cloud"   "$(p_mcp_ch mcp__Slack__slack_send_message D0SELFDM1)"
 verifica guard-mcp-action.sh deny  "DM de terceiro, nome cloud" "$(p_mcp_ch mcp__Slack__slack_send_message D0OUTRO99)"
 
 # ============================================================================
@@ -223,8 +227,8 @@ verifica guard-mcp-action.sh ask   "update_event com convidado"     "$(p_ev mcp_
 verifica guard-mcp-action.sh allow "Notion: evento sem convidado"   "$(p_ev $NC '{"timeZone":"Europe/Madrid","events":[{"summary":"foco"}]}')"
 verifica guard-mcp-action.sh ask   "Notion: convidado aninhado em events[]" "$(p_ev $NC '{"timeZone":"Europe/Madrid","events":[{"summary":"a"},{"summary":"b","attendees":[{"email":"x@y.com"}]}]}')"
 verifica guard-mcp-action.sh ask   "Notion: sala (resources)"       "$(p_ev $NC '{"timeZone":"Europe/Madrid","events":[{"summary":"a","resources":[{"isOptional":false,"email":"sala@y.com"}]}]}')"
-verifica guard-mcp-action.sh ask   "convite à Camila pede aprovação" "$(p_ev $GC '{"summary":"viagem","attendees":[{"email":"pferreiracamila@gmail.com"}]}')"
-verifica guard-mcp-action.sh ask   "update_event com addedAttendees" "$(p_ev mcp__Google_Calendar__update_event '{"eventId":"e1","addedAttendees":[{"email":"pferreiracamila@gmail.com"}]}')"
+verifica guard-mcp-action.sh ask   "convite a terceiro pede aprovação" "$(p_ev $GC '{"summary":"viagem","attendees":[{"email":"pessoa@example.com"}]}')"
+verifica guard-mcp-action.sh ask   "update_event com addedAttendees" "$(p_ev mcp__Google_Calendar__update_event '{"eventId":"e1","addedAttendees":[{"email":"pessoa@example.com"}]}')"
 verifica guard-mcp-action.sh ask   "update_event com addedAttendeeEmails" "$(p_ev mcp__Google_Calendar__update_event '{"eventId":"e1","addedAttendeeEmails":["x@y.com"]}')"
 verifica guard-mcp-action.sh ask   "update_event com removedAttendeeEmails" "$(p_ev mcp__Google_Calendar__update_event '{"eventId":"e1","removedAttendeeEmails":["x@y.com"]}')"
 verifica guard-mcp-action.sh allow "update_event sem convidado" "$(p_ev mcp__Google_Calendar__update_event '{"eventId":"e1","description":"x"}')"
@@ -234,7 +238,7 @@ verifica guard-mcp-action.sh deny  "cancelar evento (Notion)"       "$(p_mcp mcp
 # ============================================================================
 titulo "guard-mcp-action.sh — Sheets: limpar só aba do agente, só no ledger"
 # ============================================================================
-LID=1d7mYLIGlS96ufbN3ADCDanI2IomrhRf7BEh8M_ltNoE
+LID=1FAKEledgerFAKEledgerFAKEledgerFAKEledger000
 p_clear() { jq -cn --arg s "$1" --argjson r "$2" '{tool_name:"mcp__Google_Sheets__batch_clear_values",tool_input:{spreadsheetId:$s,ranges:$r}}'; }
 verifica guard-mcp-action.sh allow "clear saldos no ledger"            "$(p_clear $LID '["saldos!A2:F10000"]')"
 verifica guard-mcp-action.sh allow "clear tickets + ticket_itens"      "$(p_clear $LID '["tickets!A2:Z","'"'"'ticket_itens'"'"'!A2:Z"]')"
@@ -243,7 +247,7 @@ verifica guard-mcp-action.sh deny  "clear categorias (aba dele)"       "$(p_clea
 verifica guard-mcp-action.sh deny  "uma aba boa e uma protegida"       "$(p_clear $LID '["saldos!A2:F","contas!A2:F"]')"
 verifica guard-mcp-action.sh deny  "intervalo sem aba (cai na primeira)" "$(p_clear $LID '["A1:Z1000"]')"
 verifica guard-mcp-action.sh deny  "ranges vazio"                      "$(p_clear $LID '[]')"
-verifica guard-mcp-action.sh deny  "outra planilha (Valencia Cuentas)" "$(p_clear 1uD8beaj-VD7n53wpG2p8e2qzloQroKEF8qttTvr-tNc '["saldos!A2:F"]')"
+verifica guard-mcp-action.sh deny  "outra planilha (não é o ledger)" "$(p_clear 1OUTRAplanilhaOUTRAplanilhaOUTRAplanilha0000 '["saldos!A2:F"]')"
 verifica guard-mcp-action.sh deny  "clear sem spreadsheetId"           "$(p_mcp mcp__Google_Sheets__batch_clear_values)"
 
 # ============================================================================
@@ -500,7 +504,7 @@ if command -v jq >/dev/null 2>&1 && ! env PATH="$NOJQ_DIR" command -v jq >/dev/n
   sem_jq guard-mcp-action.sh deny  "tool_name ausente"       '{"tool_input":{"ref":"mcp__algo"}}'
   # A exceção do self-DM depende de extrair `channel_id` do payload. Sem jq a
   # extração é bash puro — e se ela falhar em ABERTO, qualquer canal passa.
-  sem_jq guard-mcp-action.sh allow "self-DM"                 "$(p_mcp_ch $SB_SEND D64DTAQ5V)"
+  sem_jq guard-mcp-action.sh allow "self-DM"                 "$(p_mcp_ch $SB_SEND D0SELFDM1)"
   sem_jq guard-mcp-action.sh deny  "canal de terceiro"       "$(p_mcp_ch $SB_SEND C1234567890)"
   sem_jq guard-mcp-action.sh deny  "envio sem channel_id"    "$(p_mcp $SB_SEND)"
   sem_jq guard-mcp-action.sh deny  "cloud: Gmail send"       "$(p_mcp mcp__Gmail__send_message)"

@@ -47,11 +47,11 @@ from sb_paths import vault_root  # noqa: E402
 ROOT = vault_root()
 sys.path.insert(0, str(Path(__file__).resolve().parent / "gsuite"))
 
-# O ID não é segredo — é identificador de documento, e versioná-lo é o que faz
-# o sistema se reencontrar depois de um `git clone`. Mesmo critério de
-# `memory/pessoal/financas/planilha-cuentas.md`.
-LEDGER_ID = os.environ.get(
-    "SECOND_BRAIN_LEDGER_ID", "1d7mYLIGlS96ufbN3ADCDanI2IomrhRf7BEh8M_ltNoE")
+# O ID não é segredo — é identificador de documento. Ele pertence ao workspace:
+# vem de SECOND_BRAIN_LEDGER_ID ou de <vault>/workspace/config.env.
+from sb_paths import setting  # noqa: E402
+
+LEDGER_ID = setting("LEDGER_ID")
 
 ABAS = {
     "transacoes": ["hash", "data", "periodo", "conta", "descricao", "descricao_norm",

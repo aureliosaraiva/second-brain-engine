@@ -9,7 +9,7 @@
 # E é também o limite explícito do Aurelio: rascunho sim, envio não. Enviar,
 # publicar, compartilhar e apagar exigem ele na frente do teclado.
 #
-# Uma exceção, e só uma: envio no self-DM dele (D64DTAQ5V), onde não há
+# Uma exceção, e só uma: envio no self-DM dele (SECOND_BRAIN_SLACK_SELF_DM), onde não há
 # destinatário. Ver o bloco "Exceção do self-DM" abaixo.
 #
 # Desenho: allowlist por padrão (D6). Nega por VERBO no nome da ferramenta, não
@@ -74,7 +74,8 @@ esac
 #
 # Falha FECHADA: canal que não pôde ser extraído do payload é negado. Liberar o
 # que não se consegue inspecionar transformaria a exceção em buraco geral.
-SB_SELF_DM='D64DTAQ5V'
+# Sem o canal configurado não há exceção: todo envio é negado.
+SB_SELF_DM="$(sb_setting SLACK_SELF_DM)"
 
 # --- Resposta automática em DM (decisão dele, 2026-11-22) --------------------
 # A segunda exceção, e a única que fala com terceiro. Quem escreve a mensagem que
@@ -134,7 +135,7 @@ case "$T" in
   if [ -z "$CH" ] && [[ "$GUARD_STDIN" =~ \"channel_id\"[[:space:]]*:[[:space:]]*\"([^\"]*)\" ]]; then
     CH="${BASH_REMATCH[1]}"
   fi
-  [ "$CH" = "$SB_SELF_DM" ] && guard_allow
+  [ -n "$SB_SELF_DM" ] && [ "$CH" = "$SB_SELF_DM" ] && guard_allow
   sb_autoresposta "$CH"   # libera e sai, ou devolve com o motivo em SB_AR_MOTIVO
   guard_deny 'Envio bloqueado: o segundo cérebro só envia no self-DM do Aurelio ('"$SB_SELF_DM"') ou como resposta automática dentro das travas (autoresposta: '"${SB_AR_MOTIVO:-?}"'). Crie um rascunho com slack_send_message_draft e deixe o disparo para ele.' "envio barrado: $T (channel=${CH:-<não extraído>}, autoresposta=${SB_AR_MOTIVO:-?})"
   ;;
@@ -199,12 +200,13 @@ esac
 #    abas que são do agente (o nubank.py reescreve `saldos` inteira); as abas
 #    dele (contas, categorias, orcamento, produtos, recorrentes), a `transacoes`
 #    — que é o histórico — e qualquer outra planilha ficam fora.
-SB_LEDGER_ID="${SECOND_BRAIN_LEDGER_ID:-1d7mYLIGlS96ufbN3ADCDanI2IomrhRf7BEh8M_ltNoE}"
+# Sem o ledger configurado, nenhuma limpeza é permitida.
+SB_LEDGER_ID="$(sb_setting LEDGER_ID)"
 RAZAO_CLEAR='Limpeza de planilha bloqueada: só as abas que o agente mantém no ledger (saldos, tickets, ticket_itens, _meta) podem ser limpas, e só para serem regravadas no mesmo ciclo. As abas do Aurelio, a transacoes e qualquer outra planilha são dele.'
 case "$T" in
 *__batch_clear_values|*__clear_values)
   sid="$(campo spreadsheetId)"
-  [ "$sid" = "$SB_LEDGER_ID" ] || guard_deny "$RAZAO_CLEAR" "clear fora do ledger: ${sid:-<não extraído>}"
+  { [ -n "$SB_LEDGER_ID" ] && [ "$sid" = "$SB_LEDGER_ID" ]; } || guard_deny "$RAZAO_CLEAR" "clear fora do ledger: ${sid:-<não extraído>}"
   if [ -n "${GUARD_HAS_JQ:-}" ]; then
     abas="$(printf '%s' "$GUARD_STDIN" | jq -r '(.tool_input.ranges // []) | if length == 0 then "<vazio>" else .[] end' 2>/dev/null || echo '<ilegível>')"
   else
@@ -233,7 +235,9 @@ esac
 # 4. GitHub: leitura livre; escrita só no próprio repositório do cérebro.
 #    PR, review, comentário e push em repositório da Creditas são publicação
 #    para colegas. Merge é dele em qualquer repositório.
-SB_REPO_OWNER='aureliosaraiva'; SB_REPO_NAME='second-brain'
+# Sem o repositório configurado, toda escrita no GitHub é negada.
+SB_TASKS_REPO="$(sb_setting TASKS_REPO)"
+SB_REPO_OWNER="${SB_TASKS_REPO%%/*}"; SB_REPO_NAME="${SB_TASKS_REPO#*/}"
 case "$T" in
 mcp__*[Gg]ithub*__*)
   acao="${T##*__}"
@@ -243,8 +247,8 @@ mcp__*[Gg]ithub*__*)
       guard_deny 'Ação bloqueada: merge, auto-merge, criação e fork de repositório são do Aurelio, em qualquer repositório.' "github reservado: $T" ;;
   esac
   dono="$(campo owner)"; repo="$(campo repo)"
-  if [ "$dono" != "$SB_REPO_OWNER" ] || [ "$repo" != "$SB_REPO_NAME" ]; then
-    guard_deny 'Escrita no GitHub bloqueada fora de aureliosaraiva/second-brain: PR, review, comentário, issue e push em outro repositório são publicação para colegas. Prepare o texto e deixe o envio para o Aurelio.' "github fora do cérebro: $T (${dono:-?}/${repo:-?})"
+  if [ -z "$SB_TASKS_REPO" ] || [ "$dono" != "$SB_REPO_OWNER" ] || [ "$repo" != "$SB_REPO_NAME" ]; then
+    guard_deny 'Escrita no GitHub bloqueada fora do repositório do cérebro: PR, review, comentário, issue e push em outro repositório são publicação para colegas. Prepare o texto e deixe o envio para o Aurelio.' "github fora do cérebro: $T (${dono:-?}/${repo:-?})"
   fi
   ;;  # repositório do cérebro: segue para a checagem por verbo abaixo
 esac
