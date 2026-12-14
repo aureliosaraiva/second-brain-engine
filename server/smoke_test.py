@@ -14,6 +14,7 @@ import asyncio
 import json
 import sys
 import urllib.error
+import urllib.parse
 import urllib.request
 
 from mcp import ClientSession
@@ -31,6 +32,7 @@ EXPECTED_TOOLS = (
     "document_ingest", "ingestion_pending", "meeting_ingest", "meetings_awaiting_confirmation",
     "meeting_capture_begin", "meeting_capture_candidates", "meeting_capture_finish",
     "daily_log_append", "note_create", "note_edit", "inbox_list", "inbox_mark_triaged", "run_record", "index_refresh",
+    "release_capture_plan", "release_channels_register", "release_messages_ingest", "finance_pending", "finance_collect",
 )
 
 
@@ -49,6 +51,17 @@ def status(path: str, token: str | None = None, method: str = "POST") -> int:
         return urllib.request.urlopen(request, timeout=10).status
     except urllib.error.HTTPError as error:
         return error.code
+
+
+def upload(name: str, data: bytes) -> tuple[int, dict]:
+    request = urllib.request.Request(BASE + "/upload?name=" + urllib.parse.quote(name), method="POST", data=data)
+    if not NO_AUTH:
+        request.add_header("Authorization", f"Bearer {TOKEN}")
+    try:
+        with urllib.request.urlopen(request, timeout=10) as response:
+            return response.status, json.loads(response.read())
+    except urllib.error.HTTPError as error:
+        return error.code, json.loads(error.read() or b"{}")
 
 
 def text(result) -> str:
@@ -137,6 +150,21 @@ async def session() -> None:
                 check("daily_log_append refuses an old date", "last seven days" in await call("daily_log_append", heading="Smoke test", content="x", date="2020-01-01"))
                 check("run_record refuses an invalid result", "invalid result" in await call("run_record", task="smoke", result="done"))
                 check("inbox_mark_triaged refuses a path outside the inbox", (await call("inbox_mark_triaged", path="memory/SOUL.md", destination="x")).startswith("refused"))
+
+                code, meta = upload("smoke test.txt", b"must not be stored\n")
+                check("POST /upload stores a file outside the vault and answers its id", code == 200 and len(meta.get("upload_id", "")) == 32 and meta.get("bytes") == 19, str(meta)[:120])
+                check("POST /upload refuses a path as name", upload("../x.txt", b"x")[0] == 400)
+                check("document_ingest refuses an upload with a bad envelope", "unknown kind" in await call("document_ingest", kind="invoice", source="smoke", upload_id=meta.get("upload_id", "")))
+                check("document_ingest refuses an unknown upload id", "unknown upload id" in await call("document_ingest", kind="document", source="smoke", upload_id="f" * 32))
+                if work:
+                    check("release_capture_plan lists channels", '"channels"' in await call("release_capture_plan"))
+                    check("release_messages_ingest refuses an unknown channel", "not in the release catalogue" in await call("release_messages_ingest", channel_id="C0SMOKETEST", content="must not be stored"))
+                    check("release_channels_register refuses text that is not a channel search", "no channel line" in await call("release_channels_register", content="must not be stored"))
+                    check("finance_collect does not exist in work", "personal workspace" in await call("finance_collect", source="nubank", attachments=[{}]))
+                else:
+                    check("finance_collect refuses an unknown upload", "unknown upload id" in await call("finance_collect", source="nubank", attachments=[{"upload_id": "f" * 32, "message_id": "abc123"}]))
+                    check("finance_pending refuses an unknown source", "unknown source" in await call("finance_pending", source="itau", messages=[{"id": "abc123"}]))
+                    check("release_capture_plan does not exist in personal", "work workspace" in await call("release_capture_plan"))
 
                 meeting = dict(source="notion", source_id="a" * 32, title="Smoke test", created_at="2026-12-11T10:00:00Z",
                                content="must not be stored " * 20)

@@ -35,6 +35,7 @@ from pathlib import Path
 from mcp.server.mcpserver import Context
 
 import policy
+import uploads
 import versioning
 from sb_paths import data_dir, profile, vault_root
 
@@ -117,8 +118,8 @@ def _decode(content_base64: str, text: str) -> bytes:
     return data
 
 
-def ingest_document(*, filename: str, kind: str, source: str, content_base64: str = "", text: str = "",
-                    period: str = "", date: str = "", slug: str = "", sha256: str = "",
+def ingest_document(*, filename: str = "", kind: str, source: str, content_base64: str = "", text: str = "",
+                    period: str = "", date: str = "", slug: str = "", sha256: str = "", upload_id: str = "",
                     client: str = "unknown") -> dict:
     """Validate, store, register and commit one document. Returns the receipt.
 
@@ -131,6 +132,12 @@ def ingest_document(*, filename: str, kind: str, source: str, content_base64: st
     legacy_kind, workspaces, requires = KINDS[kind]
     if workspace not in workspaces:
         raise policy.PolicyError(f"'{kind}' documents belong to the {workspaces[0]} workspace; this server serves the {workspace} one.")
+    uploaded = None
+    if upload_id:
+        if content_base64 or text:
+            raise policy.PolicyError("give 'upload_id' alone, without 'content_base64' or 'text'.")
+        uploaded, meta = uploads.get(upload_id)
+        filename = filename or meta["name"]
     name = Path(filename or "").name
     if name != (filename or "") or not FILENAME.match(name):
         raise policy.PolicyError("invalid filename: give a plain file name with an extension, no folders.")
@@ -150,7 +157,9 @@ def ingest_document(*, filename: str, kind: str, source: str, content_base64: st
     if declared and not SHA256.match(declared):
         raise policy.PolicyError("invalid sha256: 64 hexadecimal characters.")
 
-    data = _decode(content_base64, text)
+    data = uploaded.read_bytes() if uploaded else _decode(content_base64, text)
+    if len(data) > MAX_BYTES and not uploaded:
+        raise policy.PolicyError(f"the document has {len(data)} bytes; the limit is {MAX_BYTES}.")
     digest = hashlib.sha256(data).hexdigest()
     if declared and declared != digest:
         raise policy.PolicyError(
@@ -166,6 +175,7 @@ def ingest_document(*, filename: str, kind: str, source: str, content_base64: st
     with _LOCK:
         for doc in _documents():
             if doc.get("sha256") == digest:
+                uploads.remove(upload_id)
                 return _receipt(doc, duplicate=True, commit="", push="nothing to push")
 
         staging = data_dir() / "staging" / uuid.uuid4().hex
@@ -186,6 +196,7 @@ def ingest_document(*, filename: str, kind: str, source: str, content_base64: st
         # The destination is derived by the CLI from slugs; this confirms it landed in the tool's area.
         policy.check_write("document_ingest", doc["arquivo"])
         receipt = _receipt(doc, duplicate=False)
+        uploads.remove(upload_id)
         if not versioning.is_versionable(root):
             return {**receipt, "commit": "", "push": "vault has no Git: not committed"}
         short = versioning.commit_from_agent(
@@ -215,8 +226,8 @@ def register(server) -> None:
             "refused. Never summarize or retype the content: this is the original."
         ),
     )
-    def document_ingest(filename: str, kind: str, source: str, content_base64: str = "", text: str = "",
-                        period: str = "", date: str = "", slug: str = "", sha256: str = "",
+    def document_ingest(kind: str, source: str, filename: str = "", content_base64: str = "", text: str = "",
+                        period: str = "", date: str = "", slug: str = "", sha256: str = "", upload_id: str = "",
                         ctx: Context | None = None) -> str:
         """
         Args:
@@ -231,11 +242,14 @@ def register(server) -> None:
             date: YYYY-MM-DD, required for purchase tickets and meeting documents.
             slug: short name for the folder or file; defaults to the source.
             sha256: hash of the original, when known, to verify integrity.
+            upload_id: id answered by POST /upload, in place of content_base64 or
+                text. The best way for binary files when you can make an HTTP
+                request: the bytes never pass through you.
         """
         try:
             receipt = ingest_document(
                 filename=filename, kind=kind, source=source, content_base64=content_base64, text=text,
-                period=period, date=date, slug=slug, sha256=sha256, client=policy.client_name(ctx),
+                period=period, date=date, slug=slug, sha256=sha256, upload_id=upload_id, client=policy.client_name(ctx),
             )
         except (RuntimeError, OSError, subprocess.SubprocessError, json.JSONDecodeError) as error:
             return f"failed: {error}"

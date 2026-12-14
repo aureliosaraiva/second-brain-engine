@@ -43,14 +43,14 @@ from datetime import datetime, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from sb_paths import vault_root  # noqa: E402
+from sb_paths import data_dir, vault_root  # noqa: E402
 
 ROOT = vault_root()
 CATALOGO = ROOT / "state" / "trabalho" / "releases-canais.json"
 RAW = ROOT / "_raw" / "releases"
 NORM = ROOT / "_normalized" / "releases"
 INDICE = ROOT / "memory" / "trabalho" / "releases" / "indice.md"
-PLANO = ROOT / ".claude" / "data" / "tmp" / "releases" / "plano.json"
+PLANO = data_dir() / "tmp" / "releases" / "plano.json"
 TRANSCRIPTS = Path.home() / ".claude" / "projects"
 
 CASA = ZoneInfo("Europe/Madrid")
@@ -201,7 +201,7 @@ def cmd_plano(args) -> int:
             continue
         plano.append({"channel_id": cid, "nome": item["nome"], "oldest": ultimo or INICIO_TS})
     gravar_json(PLANO, plano)
-    print(f"{len(plano)} canal(is) a ler → {PLANO.relative_to(ROOT)}")
+    print(f"{len(plano)} canal(is) a ler → {PLANO}")
     if args.json:
         print(json.dumps(plano, ensure_ascii=False))
     return 0

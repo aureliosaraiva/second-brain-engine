@@ -11,8 +11,8 @@ Everything in this repository is named in English: tools, parameters, functions,
 
 ## Layout
 
-- `server/app.py`: the MCP server over HTTP. `server/policy.py`: the rules every tool call goes through. `server/domain.py`: read-only domain tools. `server/ingestion.py`: original documents entering the vault. `server/meetings.py`: meetings from the recording sources. `server/capture.py`: the capture cursor. `server/knowledge.py`: the daily log, notes, inbox and run record. `server/versioning.py`: commits made by the engine.
-- `server/test_policy.py`, `server/test_ingestion.py`, `server/test_meetings.py`, `server/test_capture.py`, `server/test_knowledge.py`, `server/test_versioning.py`: offline, on temporary vaults. `server/smoke_test.py`: authentication, tool list, per-workspace instructions, access limits and policy refusals; writes nothing. `server/write_test.py`: the write path, for throwaway clones only.
+- `server/app.py`: the MCP server over HTTP. `server/policy.py`: the rules every tool call goes through. `server/domain.py`: read-only domain tools. `server/ingestion.py`: original documents entering the vault. `server/meetings.py`: meetings from the recording sources. `server/capture.py`: the capture cursor. `server/knowledge.py`: the daily log, notes, inbox and run record. `server/collectors.py` and `server/bridge.py`: Slack releases and finance, over the legacy CLIs. `server/uploads.py`: files sent over HTTP. `server/confirm.py`: confirmation by two identical deliveries. `server/versioning.py`: commits made by the engine.
+- `server/test_policy.py`, `server/test_ingestion.py`, `server/test_meetings.py`, `server/test_capture.py`, `server/test_knowledge.py`, `server/test_collectors.py`, `server/test_versioning.py`: offline, on temporary vaults. `server/smoke_test.py`: authentication, tool list, per-workspace instructions, access limits and policy refusals; writes nothing. `server/write_test.py`: the write path, for throwaway clones only.
 - `instructions/`: procedures served to agents and the index of which workspace sees each.
 - `compat/`: legacy code, same relative layout as before. See `compat/PROVENANCE.md`.
 - `Dockerfile`, `docker-compose.yml`: image and local run, one container per workspace.
@@ -29,6 +29,8 @@ Agents are MCP clients and they trigger the work; the engine has no scheduler. N
 | Daily work | `meetings_by_day` and `meetings_awaiting_confirmation` (work only), `tasks_board`, `runs_missing` |
 | Context and inventory | `note_links`, `ingestion_status`, `ingestion_pending` |
 | Writing | `capture_create` (a note for the inbox), `document_ingest` (an original document, unchanged), `meeting_ingest` (a meeting from Gemini or Notion, work only); all committed by the engine |
+| Releases (work only) | `release_capture_plan`, `release_channels_register`, `release_messages_ingest` |
+| Finance (personal only) | `finance_pending`, `finance_collect` |
 | Knowledge | `daily_log_append`, `note_create`, `note_edit`, `inbox_list`, `inbox_mark_triaged`, `run_record`, `index_refresh` |
 | Meeting capture (work only) | `meeting_capture_begin`, `meeting_capture_candidates`, `meeting_capture_finish` |
 
@@ -90,6 +92,19 @@ Personal on `127.0.0.1:8811`, work on `127.0.0.1:8812`, path `/mcp`. `docker-com
 1. `SECOND_BRAIN_ROOT`, when set;
 2. the vault containing the current directory (recognised by `workspace/config.env`);
 3. the code tree itself, the legacy layout.
+
+## Uploads
+
+Binary files must not travel as tool arguments: the model would have to emit them byte by byte. A client that can make an HTTP request sends the file to `POST /upload?name=<file name>` (same bearer token, body = the bytes, 25 MiB at most) and gets `{upload_id, name, sha256, bytes}`. `document_ingest` and `finance_collect` take the id. Uploads live in `<data dir>/uploads` until a tool consumes them, or one day. A client with no way to make an HTTP request can only deliver text or base64 through `document_ingest`.
+
+## Collectors bridged from the legacy code
+
+The legacy collectors found their input in Claude Code session transcripts. `server/bridge.py` runs the same CLIs with what the agent delivered in place of the transcript, so parsing, deduplication and checks are still the legacy code (`server/collectors.py`).
+
+- **Slack releases (work):** `release_channels_register` takes the raw return of a channel search; `release_capture_plan` answers which channels to read and from which timestamp; `release_messages_ingest` takes the raw return of reading one channel and stores it after two identical deliveries, then normalizes and regenerates the index.
+- **Finance (personal):** `finance_pending` takes the messages a mailbox search returned (`nubank`, `mercadona`) and answers which attachments to download; the agent uploads them; `finance_collect` (`nubank`, `mercadona`, `wise`) ingests and normalizes. Tested here with refusals and unrecognized files only: the first real statement, invoice and ticket are the proof still missing. Publishing to the ledger spreadsheet is an external effect and is not part of it.
+
+Every file a collector changes is checked against the tool's area before the commit.
 
 ## Ingesting meetings
 

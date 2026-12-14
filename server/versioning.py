@@ -73,6 +73,12 @@ def commit_from_agent(root: Path, paths: list[str], subject: str, *, tool: str, 
     return commit(root, paths, message)
 
 
+def changed_paths(root: Path, paths: list[str]) -> list[str]:
+    """Files under the given paths that differ from HEAD or are untracked."""
+    out = _git(root, "status", "--porcelain", "-z", "--untracked-files=all", "--", *paths).stdout
+    return sorted(entry[3:] for entry in out.split("\0") if len(entry) > 3)
+
+
 def _ssh_command() -> str | None:
     """ssh command using the workspace deploy key, or None when there is no key.
 

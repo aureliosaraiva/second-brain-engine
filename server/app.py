@@ -23,6 +23,7 @@ import json
 import os
 import subprocess
 import sys
+import urllib.parse
 from pathlib import Path
 
 ENGINE = Path(__file__).resolve().parents[1]
@@ -36,11 +37,13 @@ from mcp.server.mcpserver import Context, MCPServer  # noqa: E402
 from sb_paths import data_dir, vault_root  # noqa: E402
 
 import capture  # noqa: E402
+import collectors  # noqa: E402
 import domain  # noqa: E402
 import ingestion  # noqa: E402
 import knowledge  # noqa: E402
 import meetings  # noqa: E402
 import policy  # noqa: E402
+import uploads  # noqa: E402
 import versioning  # noqa: E402
 
 INSTRUCTIONS = ENGINE / "instructions"
@@ -278,6 +281,7 @@ ingestion.register(server)
 meetings.register(server)
 capture.register(server)
 knowledge.register(server)
+collectors.register(server)
 domain.register(server)
 
 
@@ -298,11 +302,38 @@ class BearerAuth:
         if scope["path"] == "/healthz":
             return await self._reply(send, 200, b'{"ok":true}')
         if self.token is None:
-            return await self.app(scope, receive, send)
+            return await self._route(scope, receive, send)
         headers = dict(scope.get("headers") or [])
         if not hmac.compare_digest(headers.get(b"authorization", b""), b"Bearer " + self.token):
             return await self._reply(send, 401, b'{"error":"unauthorized"}')
+        return await self._route(scope, receive, send)
+
+    async def _route(self, scope, receive, send):
+        if scope["path"] == "/upload":
+            return await self._upload(scope, receive, send)
         return await self.app(scope, receive, send)
+
+    async def _upload(self, scope, receive, send):
+        """POST /upload?name=<file name>, body = the file bytes. Answers the upload id."""
+        if scope["method"] != "POST":
+            return await self._reply(send, 405, b'{"error":"use POST"}')
+        name = urllib.parse.parse_qs(scope.get("query_string", b"").decode("utf-8", "replace")).get("name", [""])[0]
+        body, more = bytearray(), True
+        while more:
+            message = await receive()
+            body += message.get("body", b"")
+            more = message.get("more_body", False)
+            if len(body) > uploads.MAX_BYTES:
+                return await self._reply(send, 413, b'{"error":"upload too large"}')
+        try:
+            meta = uploads.save(name, bytes(body))
+            policy.audit({"tool": "upload", "effect": "upload", "client": "http", "outcome": "ok",
+                          "args": {"name": len(name), "bytes": len(body)}})
+        except policy.PolicyError as refusal:
+            return await self._reply(send, 400, json.dumps({"error": str(refusal)}).encode())
+        except OSError:
+            return await self._reply(send, 500, b'{"error":"the upload could not be stored"}')
+        return await self._reply(send, 200, json.dumps(meta, ensure_ascii=False).encode())
 
     @staticmethod
     async def _reply(send, status: int, body: bytes):

@@ -54,6 +54,9 @@ WRITE_AREAS: dict[str, tuple[str, ...]] = {
     "note_edit": ("memory/{profile}/",),
     "inbox_mark_triaged": ("00-Inbox/cowork/",),
     "run_record": ("state/{profile}/runs.ndjson",),
+    "release_channels_register": ("state/trabalho/releases-canais.json",),
+    "release_messages_ingest": ("_raw/releases/", "_normalized/releases/", "memory/trabalho/releases/", "state/trabalho/releases-canais.json"),
+    "finance_collect": ("_raw/financas/", "_raw/manifest.ndjson", "_normalized/financas/", "memory/pessoal/financas/"),
 }
 
 # Extra areas a tool has in one workspace only. The personal vault keeps the
