@@ -80,7 +80,7 @@ class Notification(Case):
     def test_the_tool_has_no_recipient_and_is_the_only_external_one(self):
         import inspect
         self.assertEqual(list(inspect.signature(effects.notify_owner).parameters), ["text", "title", "silent"])
-        self.assertEqual(list(policy.EXTERNAL_RULES), ["notify_owner"])
+        self.assertEqual(sorted(policy.EXTERNAL_RULES), ["notify_link_confirm", "notify_owner"])
 
 
 if __name__ == "__main__":

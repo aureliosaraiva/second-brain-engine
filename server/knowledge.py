@@ -78,7 +78,7 @@ def _commit(paths: list[str], subject: str, tool: str, client: str) -> str:
 def _note_path(tool: str, path: str) -> tuple[str, Path]:
     rel = Path((path or "").strip()).as_posix()
     parts = rel.split("/")
-    if not rel.endswith(".md") or len(parts) < 3 or len(parts) > 7 or not all(SEGMENT.match(p) for p in parts):
+    if not rel.endswith(".md") or len(parts) < (2 if tool == "note_edit" else 3) or len(parts) > 7 or not all(SEGMENT.match(p) for p in parts):
         raise policy.PolicyError("invalid path: give a note path relative to the workspace, ending in .md, such as memory/<workspace folder>/projetos/nome.md.")
     target = policy.check_write(tool, rel)
     if RESERVED.match(rel):
@@ -267,8 +267,9 @@ def register(server) -> None:
     @policy.tool(server, effect="write", description=(
         "Changes an existing curated note, including the workspace consolidated memory. With 'old_text', "
         "replaces that exact passage (copy it from note_read; it must appear once) by 'new_text'. "
-        "Without 'old_text', appends 'new_text' at the end. The identity document, the shared root "
-        "files, logs and generated indexes cannot be changed."))
+        "Without 'old_text', appends 'new_text' at the end. It also reaches this workspace's copy of "
+        "memory/MEMORY.md, memory/USER.md and memory/HABITS.md. The identity document, logs and "
+        "generated indexes cannot be changed."))
     def note_edit_tool(path: str, new_text: str, old_text: str = "", ctx: Context | None = None) -> str:
         return answer(note_edit, path=path, new_text=new_text, old_text=old_text, client=policy.client_name(ctx))
 

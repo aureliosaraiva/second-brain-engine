@@ -11,8 +11,8 @@ Everything in this repository is named in English: tools, parameters, functions,
 
 ## Layout
 
-- `server/app.py`: the MCP server over HTTP. `server/policy.py`: the rules every tool call goes through. `server/domain.py`: read-only domain tools. `server/ingestion.py`: original documents entering the vault. `server/meetings.py`: meetings from the recording sources. `server/capture.py`: the capture cursor. `server/knowledge.py`: the daily log, notes, inbox and run record. `server/collectors.py` and `server/bridge.py`: Slack releases and finance, over the legacy CLIs. `server/uploads.py`: files sent over HTTP. `server/confirm.py`: confirmation by two identical deliveries. `server/effects.py`: the ledger hand-off and the owner notification. `server/tasks.py`: the task list. `server/versioning.py`: commits made by the engine.
-- `server/test_policy.py`, `server/test_ingestion.py`, `server/test_meetings.py`, `server/test_capture.py`, `server/test_knowledge.py`, `server/test_collectors.py`, `server/test_effects.py`, `server/test_tasks.py`, `server/test_versioning.py`: offline, on temporary vaults. `server/smoke_test.py`: authentication, tool list, per-workspace instructions, access limits and policy refusals; writes nothing. `server/write_test.py`: the write path, for throwaway clones only.
+- `server/app.py`: the MCP server over HTTP. `server/policy.py`: the rules every tool call goes through. `server/domain.py`: read-only domain tools. `server/ingestion.py`: original documents entering the vault. `server/meetings.py`: meetings from the recording sources. `server/capture.py`: the capture cursor. `server/knowledge.py`: the daily log, notes, inbox and run record. `server/collectors.py` and `server/bridge.py`: Slack releases and finance, over the legacy CLIs. `server/uploads.py`: files sent over HTTP. `server/confirm.py`: confirmation by two identical deliveries. `server/effects.py`: the ledger hand-off and the owner notification. `server/tasks.py`: the task list. `server/extras.py` and `server/telegram_link.py`: graph, reports, triage state and linking the notification chat. `server/versioning.py`: commits made by the engine.
+- `server/test_policy.py`, `server/test_ingestion.py`, `server/test_meetings.py`, `server/test_capture.py`, `server/test_knowledge.py`, `server/test_collectors.py`, `server/test_effects.py`, `server/test_tasks.py`, `server/test_extras.py`, `server/test_versioning.py`: offline, on temporary vaults. `server/smoke_test.py`: authentication, tool list, per-workspace instructions, access limits and policy refusals; writes nothing. `server/write_test.py`: the write path, for throwaway clones only.
 - `instructions/`: procedures served to agents and the index of which workspace sees each.
 - `compat/`: legacy code, same relative layout as before. See `compat/PROVENANCE.md`.
 - `Dockerfile`, `docker-compose.yml`: image and local run, one container per workspace.
@@ -33,7 +33,10 @@ Agents are MCP clients and they trigger the work; the engine has no scheduler. N
 | Finance (personal only) | `finance_pending`, `finance_collect` |
 | Tasks | `tasks_board`, `tasks_review`, `task_propose`, `task_add`, `task_decide`, `task_update` |
 | Ledger (personal only) | `ledger_snapshot_load`, `ledger_queue`, `ledger_outbox`, `ledger_outbox_discard`, `finance_summary` |
-| Notification | `notify_preview`, `notify_owner` (the only tool with an external effect) |
+| Notification | `notify_preview`, `notify_owner`, `notify_link_begin`, `notify_link_confirm` (the two tools with an external effect are `notify_owner` and `notify_link_confirm`) |
+| Graph | `graph_status`, `graph_orphans`, `graph_vocabulary`, `graph_suggest`, `graph_derive`, `graph_link_paths` |
+| Reports (personal only) | `report_generate` |
+| Triage state | `triage_state`, `triage_filter`, `triage_mark` |
 | Knowledge | `daily_log_append`, `note_create`, `note_edit`, `inbox_list`, `inbox_mark_triaged`, `run_record`, `index_refresh` |
 | Meeting capture (work only) | `meeting_capture_begin`, `meeting_capture_candidates`, `meeting_capture_finish` |
 
@@ -41,7 +44,7 @@ Agents are MCP clients and they trigger the work; the engine has no scheduler. N
 
 The rules that used to be Claude Code hooks in the vault are enforced by the server (`server/policy.py`), so they hold for any agent:
 
-- Every tool is published through `policy.tool` with a declared effect: `read`, `write` (the vault) or `external` (anything reaching outside). An `external` tool is refused at registration unless it is listed in `EXTERNAL_RULES` with the rule that makes it acceptable and a daily limit. The list has one entry, `notify_owner`: it reaches only the owner's own chat and has no recipient parameter. Sending, publishing, deleting and sharing stay with the agent's own connectors.
+- Every tool is published through `policy.tool` with a declared effect: `read`, `write` (the vault) or `external` (anything reaching outside). An `external` tool is refused at registration unless it is listed in `EXTERNAL_RULES` with the rule that makes it acceptable and a daily limit. The list has two entries: `notify_owner`, which reaches only the owner's own chat and has no recipient parameter, and `notify_link_confirm`, which links only the private chat that sent a one-time code to the bot. Sending, publishing, deleting and sharing stay with the agent's own connectors.
 - A writing tool only touches the area it owns (`WRITE_AREAS`), never the other workspace's memory, `memory/SOUL.md`, `workspace/` or `.git/`, and never through a link that leaves the vault.
 - Notes and text documents are scanned for credentials before being stored; a match is refused and reported by label, never echoed.
 - Every call is appended to `<data dir>/audit.ndjson` (outside the vault) with tool, effect, client, outcome, duration and argument sizes, never argument content. A write leaves a `started` line first and is refused when the log cannot be written.
@@ -53,7 +56,7 @@ The rules that used to be Claude Code hooks in the vault are enforced by the ser
 
 - `daily_log_append` appends one entry, dated in both timezones, to `memory/<profile>/daily/<date>.md`. Earlier entries are never changed.
 - `note_create` writes a curated note under `memory/<profile>/` (the personal workspace also has `memory/conteudo/` and `memory/respostas/`) and refuses a path that exists. `distills` marks original documents as distilled into that note, in the same commit.
-- `note_edit` replaces one exact passage that appears once, or appends. It is how the workspace consolidated memory (`MEMORY-<profile>.md`) changes. Out of reach: `memory/SOUL.md`, the root files shared by both vaults (`MEMORY.md`, `USER.md`, `HABITS.md`), daily logs, `HEARTBEAT.md` and generated indexes.
+- `note_edit` replaces one exact passage that appears once, or appends. It is how the consolidated memory changes: `MEMORY-<profile>.md` and this vault's copy of `memory/MEMORY.md`, `USER.md` and `HABITS.md`. Those three files were duplicated when the legacy vault was split; each copy now belongs to its own workspace and the two diverge. Out of reach: `memory/SOUL.md`, daily logs, `HEARTBEAT.md` and generated indexes.
 - `inbox_list` and `inbox_mark_triaged` work the queue `capture_create` fills; triage records the destination and keeps the capture.
 - `run_record` appends the line that says a recurring job ran (`state/<profile>/runs.ndjson`, the legacy format `runs_missing` reads).
 - `index_refresh` updates the search index, which lives outside the vault.
@@ -95,6 +98,15 @@ Personal on `127.0.0.1:8811`, work on `127.0.0.1:8812`, path `/mcp`. `docker-com
 1. `SECOND_BRAIN_ROOT`, when set;
 2. the vault containing the current directory (recognised by `workspace/config.env`);
 3. the code tree itself, the legacy layout.
+
+## Graph, reports, triage state and the notification chat
+
+`server/extras.py`.
+
+- **Graph.** `graph_status`, `graph_orphans`, `graph_vocabulary` and `graph_suggest` read the graph of notes (the legacy `graph.py`; suggestions use the search index). `graph_derive` generates notes for people, teams, series and themes from the stored meetings, and `graph_link_paths` turns note paths in backticks into links; both only report unless `apply=true`, and when a changed file falls outside the tool's area the vault is put back and the call refused.
+- **Reports** (personal). `report_generate` regenerates `_reports/financeiro.html` (reads the ledger snapshot) or `_reports/mercado.html` (grocery tickets) and commits it.
+- **Triage state.** For sources an agent reads with its own connectors (mail, calendar, chat, trackers) the engine keeps, in `state/<profile>/ciclo.json`, the cursor and the items already handled: `triage_state`, `triage_filter`, `triage_mark`. Items are forgotten after 90 days. Drafting, labelling and replying to mail stay with the agent's connector; a message worth keeping is stored with `document_ingest`.
+- **Notification chat.** `notify_link_begin` answers an eight-digit code valid for ten minutes; the owner sends it to the bot from the Telegram account that should receive the notices; `notify_link_confirm` links the one private chat that sent exactly that code, writes `state/telegram.json`, and tells the previously linked chat that it was replaced.
 
 ## Tasks
 

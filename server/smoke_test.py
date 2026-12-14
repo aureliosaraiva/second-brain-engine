@@ -35,6 +35,8 @@ EXPECTED_TOOLS = (
     "release_capture_plan", "release_channels_register", "release_messages_ingest", "finance_pending", "finance_collect",
     "tasks_review", "task_propose", "task_add", "task_decide", "task_update", "ledger_snapshot_load", "ledger_queue", "ledger_outbox",
     "ledger_outbox_discard", "finance_summary", "notify_preview", "notify_owner",
+    "graph_status", "graph_orphans", "graph_vocabulary", "graph_suggest", "graph_derive", "graph_link_paths",
+    "report_generate", "triage_state", "triage_filter", "triage_mark", "notify_link_begin", "notify_link_confirm",
 )
 
 
@@ -153,7 +155,16 @@ async def session() -> None:
                 check("note_create refuses the identity document", (await call("note_create", path="memory/SOUL.md", content="x")).startswith("refused"))
                 other_memory = "memory/pessoal/x.md" if work else "memory/trabalho/x.md"
                 check("note_create refuses the other workspace's memory", (await call("note_create", path=other_memory, content="x")).startswith("refused"))
-                check("note_edit refuses the shared root memory", (await call("note_edit", path="memory/MEMORY.md", new_text="x")).startswith("refused"))
+                check("note_edit refuses the identity document", (await call("note_edit", path="memory/SOUL.md", new_text="x")).startswith("refused"))
+                check("note_edit reaches the root memory but needs an exact passage", "was not found" in await call("note_edit", path="memory/MEMORY.md", new_text="x", old_text="smoke-test-passage-that-does-not-exist"))
+                graph = json.loads(await call("graph_status"))
+                check("graph_status measures the graph", graph.get("nos", 0) > 10 and "orfaos" in graph, str(graph)[:120])
+                check("graph_suggest refuses an invalid name", "invalid note name" in await call("graph_suggest", note="../../etc/passwd"))
+                triage = json.loads(await call("triage_filter", source="smoke_test", ids=["a", "b", "a"]))
+                check("triage_filter answers what is new", triage["new"] == ["a", "b"], str(triage)[:120])
+                check("triage_mark refuses the meeting checkpoints", "meeting capture" in await call("triage_mark", source="reunioes_gemini", ids=["x"]))
+                check("report_generate refuses an unknown report or the wrong workspace", (await call("report_generate", kind="taxes")).startswith("refused"))
+                check("notify_link_confirm refuses with no pairing in progress", "no pairing in progress" in await call("notify_link_confirm"))
                 check("note_edit refuses a passage that is not in the note", "was not found" in await call("note_edit", path=sections[0]["file"] if "/" in sections[0]["file"][7:] else sections[-1]["file"], new_text="x", old_text="smoke-test-passage-that-does-not-exist"))
                 check("daily_log_append refuses an old date", "last seven days" in await call("daily_log_append", heading="Smoke test", content="x", date="2020-01-01"))
                 check("run_record refuses an invalid result", "invalid result" in await call("run_record", task="smoke", result="done"))

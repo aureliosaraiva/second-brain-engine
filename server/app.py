@@ -40,6 +40,7 @@ import capture  # noqa: E402
 import collectors  # noqa: E402
 import domain  # noqa: E402
 import effects  # noqa: E402
+import extras  # noqa: E402
 import ingestion  # noqa: E402
 import knowledge  # noqa: E402
 import meetings  # noqa: E402
@@ -306,6 +307,7 @@ knowledge.register(server)
 collectors.register(server)
 effects.register(server)
 tasks.register(server)
+extras.register(server)
 domain.register(server)
 
 

@@ -51,7 +51,13 @@ WRITE_AREAS: dict[str, tuple[str, ...]] = {
     "meeting_capture_finish": ("state/trabalho/ciclo.json", "memory/trabalho/reunioes/indice"),
     "daily_log_append": ("memory/{profile}/daily/",),
     "note_create": ("memory/{profile}/",),
-    "note_edit": ("memory/{profile}/",),
+    # Each vault's copy of the root memory files belongs to its own workspace.
+    "note_edit": ("memory/{profile}/", "memory/MEMORY.md", "memory/USER.md", "memory/HABITS.md"),
+    "graph_derive": ("memory/{profile}/",),
+    "graph_link_paths": ("memory/{profile}/", "memory/MEMORY.md", "memory/USER.md", "memory/HABITS.md"),
+    "report_generate": ("_reports/",),
+    "triage_mark": ("state/{profile}/ciclo.json",),
+    "notify_link_confirm": ("state/telegram.json",),
     "inbox_mark_triaged": ("00-Inbox/cowork/",),
     "run_record": ("state/{profile}/runs.ndjson",),
     "release_channels_register": ("state/trabalho/releases-canais.json",),
@@ -69,6 +75,7 @@ WRITE_AREAS: dict[str, tuple[str, ...]] = {
 WORKSPACE_AREAS: dict[str, dict[str, tuple[str, ...]]] = {
     "note_create": {"personal": ("memory/conteudo/", "memory/respostas/")},
     "note_edit": {"personal": ("memory/conteudo/", "memory/respostas/")},
+    "graph_link_paths": {"personal": ("memory/conteudo/", "memory/respostas/")},
 }
 
 # The only tools allowed to reach outside the vault, each with the rule that
@@ -78,6 +85,10 @@ EXTERNAL_RULES: dict[str, dict] = {
     "notify_owner": {
         "rule": "reaches only the owner's own chat; the tool has no recipient parameter",
         "daily_limit": 40,
+    },
+    "notify_link_confirm": {
+        "rule": "links only the private chat that sent a one-time code to the bot, and tells the chat it replaces",
+        "daily_limit": 5,
     },
 }
 
