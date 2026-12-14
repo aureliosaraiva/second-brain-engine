@@ -1,0 +1,14 @@
+{
+  "name": "personal-os",
+  "description": "Plugins for the Personal OS engine.",
+  "owner": {
+    "name": "Personal OS"
+  },
+  "plugins": [
+    {
+      "name": "personal-os",
+      "source": "./plugin",
+      "description": "Connects Claude to a Personal OS workspace: knowledge, memory, tasks and records served by the engine over MCP."
+    }
+  ]
+}

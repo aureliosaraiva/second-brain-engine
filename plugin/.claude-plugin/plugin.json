@@ -1,0 +1,23 @@
+{
+  "name": "personal-os",
+  "version": "0.1.0",
+  "description": "Connects Claude to a Personal OS workspace: knowledge, memory, tasks and records served by the engine over MCP.",
+  "author": {
+    "name": "Personal OS"
+  },
+  "userConfig": {
+    "endpoint": {
+      "type": "string",
+      "title": "Server address",
+      "description": "MCP address of the workspace, ending in /mcp. Example: https://os.example.com/mcp",
+      "required": true
+    },
+    "token": {
+      "type": "string",
+      "title": "Access token",
+      "description": "Bearer token of the workspace (the value of PERSONAL_OS_TOKEN, without the word Bearer).",
+      "required": true,
+      "sensitive": true
+    }
+  }
+}
