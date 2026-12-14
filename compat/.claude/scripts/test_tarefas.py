@@ -331,10 +331,11 @@ class Resumo(unittest.TestCase):
         self.assertIn("Não edite aqui", self._rodar([]))
 
     def test_nao_vaza_corpo_de_issue_para_o_cofre(self):
+        prazo = em(30)  # data relativa: um prazo fixo vence e muda a renderização
         saida = self._rodar([item(numero=1, titulo="t", bloco={"x": 1},
-                                  campos={"Área": "Finanças", "Prazo": "2026-12-01",
+                                  campos={"Área": "Finanças", "Prazo": prazo,
                                           "Origem": "jira:X-1"})])
-        self.assertIn("prazo 2026-12-01", saida)
+        self.assertIn(f"prazo {prazo}", saida)
         self.assertNotIn("jira:X-1", saida)
 
     def test_sem_bloco_e_declarado(self):

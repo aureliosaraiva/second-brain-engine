@@ -121,8 +121,8 @@ confere "o resto do commit de P chegou"                     remoto_tem memory/tr
 titulo "finish — memória curada em conflito escala, e nada se perde"
 # ============================================================================
 novo_cenario
-sed -i 's/original/versão de T/' "$TMP/t/memory/MEMORY.md"
-sed -i 's/original/versão de P/' "$TMP/p/memory/MEMORY.md"
+perl -pi -e 's/original/versão de T/' "$TMP/t/memory/MEMORY.md"
+perl -pi -e 's/original/versão de P/' "$TMP/p/memory/MEMORY.md"
 T finish >/dev/null 2>&1
 P finish > "$TMP/out" 2>&1; rc=$?
 BR="$(git -C "$TMP/remoto.git" branch --list 'conflito/pessoal/*' | tr -d ' *')"
@@ -136,8 +136,8 @@ confere "o clone P não ficou com rebase em curso"           test ! -d "$TMP/p/.
 
 titulo "finish --deixar-conflito — o agente faz o merge lendo os dois lados"
 novo_cenario
-sed -i 's/original/versão de T/' "$TMP/t/memory/MEMORY.md"
-sed -i 's/original/versão de P/' "$TMP/p/memory/MEMORY.md"
+perl -pi -e 's/original/versão de T/' "$TMP/t/memory/MEMORY.md"
+perl -pi -e 's/original/versão de P/' "$TMP/p/memory/MEMORY.md"
 T finish >/dev/null 2>&1
 P finish --deixar-conflito > "$TMP/out" 2>&1; rc=$?
 confere "sai 3 e deixa o rebase em curso"                   test "$rc" = 3 -a -d "$TMP/p/.git/rebase-merge"
